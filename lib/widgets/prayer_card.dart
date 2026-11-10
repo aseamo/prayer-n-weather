@@ -39,15 +39,17 @@ class _PrayerCardState extends State<PrayerCard> {
 
   Future<void> _loadAlertPreferences() async {
     final prefs = await SharedPreferences.getInstance();
-    setState(() {
-      _prayerAlerts = {
-        'Fajr': prefs.getBool('notify_Fajr') ?? true,
-        'Dhuhr': prefs.getBool('notify_Dhuhr') ?? true,
-        'Asr': prefs.getBool('notify_Asr') ?? true,
-        'Maghrib': prefs.getBool('notify_Maghrib') ?? true,
-        'Isha': prefs.getBool('notify_Isha') ?? true,
-      };
-    });
+    if (mounted) {
+      setState(() {
+        _prayerAlerts = {
+          'Fajr': prefs.getBool('notify_Fajr') ?? true,
+          'Dhuhr': prefs.getBool('notify_Dhuhr') ?? true,
+          'Asr': prefs.getBool('notify_Asr') ?? true,
+          'Maghrib': prefs.getBool('notify_Maghrib') ?? true,
+          'Isha': prefs.getBool('notify_Isha') ?? true,
+        };
+      });
+    }
   }
 
   Future<void> _toggleAlert(String prayerName) async {

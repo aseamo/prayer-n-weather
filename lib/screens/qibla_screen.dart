@@ -51,6 +51,7 @@ class _QiblaScreenState extends State<QiblaScreen> {
       final dist =
           QiblaService.calculateDistanceToKaaba(pos.latitude, pos.longitude);
 
+      if (!mounted) return;
       setState(() {
         _cityName = details.cityName;
         _qiblaBearing = bearing;

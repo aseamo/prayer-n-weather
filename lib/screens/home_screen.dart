@@ -67,6 +67,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
       final prayerTimes = results[2] as PrayerTimesModel;
 
+      if (!mounted) return;
       setState(() {
         _weather = results[0] as WeatherModel;
         _airQuality = results[1] as AirQualityModel;
@@ -77,6 +78,7 @@ class _HomeScreenState extends State<HomeScreen> {
       // Schedule daily Adzan alerts in the background
       unawaited(NotificationService().schedulePrayerNotifications(prayerTimes));
     } catch (e) {
+      if (!mounted) return;
       setState(() {
         _error = e.toString().replaceAll('Exception: ', '');
         _loading = false;
@@ -93,16 +95,21 @@ class _HomeScreenState extends State<HomeScreen> {
           onRefresh: () => _loadData(forceRefresh: true),
           color: const Color(0xFF64B5F6),
           child: CustomScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
             slivers: [
               _buildAppBar(),
               if (_loading)
                 const SliverFillRemaining(
+                  hasScrollBody: false,
                   child: Center(
                     child: CircularProgressIndicator(color: Color(0xFF64B5F6)),
                   ),
                 )
               else if (_error != null)
-                SliverFillRemaining(child: _buildError())
+                SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: _buildError(),
+                )
               else
                 SliverList(
                   delegate: SliverChildListDelegate([

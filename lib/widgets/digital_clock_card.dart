@@ -23,14 +23,16 @@ class DigitalClockCard extends StatefulWidget {
 }
 
 class _DigitalClockCardState extends State<DigitalClockCard> {
-  late String _currentTime;
-  late String _currentDate;
+  String _currentTime = '';
+  String _currentDate = '';
   Timer? _timer;
 
   @override
   void initState() {
     super.initState();
-    _updateTime();
+    final now = DateTime.now();
+    _currentTime = DateFormat('HH:mm:ss').format(now);
+    _currentDate = DateFormat('EEEE, d MMMM yyyy').format(now);
     _timer = Timer.periodic(const Duration(seconds: 1), (_) => _updateTime());
   }
 
