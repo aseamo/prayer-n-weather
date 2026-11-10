@@ -59,7 +59,7 @@ class WeatherCard extends StatelessWidget {
                 WeatherService.getWeatherIconUrl(weather.iconCode),
                 width: 80,
                 height: 80,
-                errorBuilder: (_, __, ___) =>
+                errorBuilder: (_, _, _) =>
                     const Icon(Icons.cloud, size: 80, color: Colors.white54),
               ),
             ],

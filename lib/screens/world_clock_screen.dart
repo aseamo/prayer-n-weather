@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:timezone/timezone.dart' as tz;
-import 'package:timezone/data/latest.dart' as tz;
 import 'dart:async';
 
 import '../models/pinned_location_model.dart';
@@ -19,7 +18,7 @@ class WorldClockScreen extends StatefulWidget {
 class _WorldClockScreenState extends State<WorldClockScreen> {
   List<PinnedLocation> _pins = [];
   Timer? _timer;
-  DateTime _now = DateTime.now();
+  static final Map<String, tz.Location> _tzCache = {};
 
   // Common timezones to pick from
   final List<Map<String, String>> _commonTimezones = [
@@ -49,10 +48,9 @@ class _WorldClockScreenState extends State<WorldClockScreen> {
   @override
   void initState() {
     super.initState();
-    tz.initializeTimeZones();
     _loadPins();
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
-      setState(() => _now = DateTime.now());
+      if (mounted) setState(() {});
     });
   }
 
@@ -67,9 +65,21 @@ class _WorldClockScreenState extends State<WorldClockScreen> {
     setState(() => _pins = pins);
   }
 
+  tz.Location? _resolveLocation(String tzName) {
+    if (_tzCache.containsKey(tzName)) return _tzCache[tzName];
+    try {
+      final loc = tz.getLocation(tzName);
+      _tzCache[tzName] = loc;
+      return loc;
+    } catch (_) {
+      return null;
+    }
+  }
+
   String _getTimeForTimezone(String tzName) {
     try {
-      final location = tz.getLocation(tzName);
+      final location = _resolveLocation(tzName);
+      if (location == null) return '--:--:--';
       final tzNow = tz.TZDateTime.now(location);
       return DateFormat('HH:mm:ss').format(tzNow);
     } catch (_) {
@@ -79,7 +89,8 @@ class _WorldClockScreenState extends State<WorldClockScreen> {
 
   String _getDateForTimezone(String tzName) {
     try {
-      final location = tz.getLocation(tzName);
+      final location = _resolveLocation(tzName);
+      if (location == null) return '';
       final tzNow = tz.TZDateTime.now(location);
       return DateFormat('EEE, d MMM').format(tzNow);
     } catch (_) {
@@ -159,7 +170,7 @@ class _WorldClockScreenState extends State<WorldClockScreen> {
                             lon: 0,
                           ));
                           await _loadPins();
-                          if (mounted) Navigator.pop(ctx);
+                          if (ctx.mounted) Navigator.pop(ctx);
                         },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(0xFF1565C0),

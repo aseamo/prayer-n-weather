@@ -2,13 +2,13 @@
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:intl/intl.dart';
 import 'dart:async';
 
 import '../services/location_service.dart';
 import '../services/weather_service.dart';
 import '../services/prayer_service.dart';
 import '../services/advice_service.dart';
+import '../services/notification_service.dart';
 import '../models/weather_model.dart';
 import '../models/air_quality_model.dart';
 import '../models/prayer_model.dart';
@@ -16,6 +16,7 @@ import '../widgets/weather_card.dart';
 import '../widgets/prayer_card.dart';
 import '../widgets/air_quality_card.dart';
 import '../widgets/advice_card.dart';
+import '../widgets/digital_clock_card.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -28,39 +29,17 @@ class _HomeScreenState extends State<HomeScreen> {
   WeatherModel? _weather;
   AirQualityModel? _airQuality;
   PrayerTimesModel? _prayerTimes;
-  String _currentTime = '';
-  String _currentDate = '';
   bool _loading = true;
   String? _error;
-  Timer? _clockTimer;
+  double? _locationAccuracy; // metres
 
   @override
   void initState() {
     super.initState();
-    _startClock();
     _loadData();
   }
 
-  @override
-  void dispose() {
-    _clockTimer?.cancel();
-    super.dispose();
-  }
-
-  void _startClock() {
-    _updateClock();
-    _clockTimer = Timer.periodic(const Duration(seconds: 1), (_) => _updateClock());
-  }
-
-  void _updateClock() {
-    final now = DateTime.now();
-    setState(() {
-      _currentTime = DateFormat('HH:mm:ss').format(now);
-      _currentDate = DateFormat('EEEE, d MMMM yyyy').format(now);
-    });
-  }
-
-  Future<void> _loadData() async {
+  Future<void> _loadData({bool forceRefresh = false}) async {
     setState(() {
       _loading = true;
       _error = null;
@@ -70,18 +49,33 @@ class _HomeScreenState extends State<HomeScreen> {
       final lat = position.latitude;
       final lon = position.longitude;
 
+      setState(() => _locationAccuracy = position.accuracy);
+
+      final locationDetails =
+          await LocationService.getLocationDetails(lat, lon);
+
       final results = await Future.wait([
-        WeatherService.getWeather(lat, lon),
-        WeatherService.getAirQuality(lat, lon),
-        PrayerService.getPrayerTimes(lat, lon),
+        WeatherService.getWeather(lat, lon, forceRefresh: forceRefresh),
+        WeatherService.getAirQuality(lat, lon, forceRefresh: forceRefresh),
+        PrayerService.getPrayerTimes(
+          lat,
+          lon,
+          countryCode: locationDetails.countryCode,
+          forceRefresh: forceRefresh,
+        ),
       ]);
+
+      final prayerTimes = results[2] as PrayerTimesModel;
 
       setState(() {
         _weather = results[0] as WeatherModel;
         _airQuality = results[1] as AirQualityModel;
-        _prayerTimes = results[2] as PrayerTimesModel;
+        _prayerTimes = prayerTimes;
         _loading = false;
       });
+
+      // Schedule daily Adzan alerts in the background
+      unawaited(NotificationService().schedulePrayerNotifications(prayerTimes));
     } catch (e) {
       setState(() {
         _error = e.toString().replaceAll('Exception: ', '');
@@ -96,7 +90,7 @@ class _HomeScreenState extends State<HomeScreen> {
       backgroundColor: const Color(0xFF0F1A2E),
       body: SafeArea(
         child: RefreshIndicator(
-          onRefresh: _loadData,
+          onRefresh: () => _loadData(forceRefresh: true),
           color: const Color(0xFF64B5F6),
           child: CustomScrollView(
             slivers: [
@@ -112,12 +106,19 @@ class _HomeScreenState extends State<HomeScreen> {
               else
                 SliverList(
                   delegate: SliverChildListDelegate([
-                    _buildClockSection(),
+                    DigitalClockCard(
+                      cityName: _weather?.city,
+                      countryName: _weather?.country,
+                      locationAccuracy: _locationAccuracy,
+                    ),
                     if (_weather != null) WeatherCard(weather: _weather!),
                     if (_airQuality != null)
                       AirQualityCard(airQuality: _airQuality!),
                     if (_prayerTimes != null)
-                      PrayerCard(prayerTimes: _prayerTimes!),
+                      PrayerCard(
+                        prayerTimes: _prayerTimes!,
+                        onRefresh: _loadData,
+                      ),
                     if (_weather != null && _airQuality != null)
                       AdviceSection(
                         advices: AdviceService.getAdvices(_weather!, _airQuality!),
@@ -146,55 +147,9 @@ class _HomeScreenState extends State<HomeScreen> {
       actions: [
         IconButton(
           icon: const Icon(Icons.refresh, color: Colors.white70),
-          onPressed: _loadData,
+          onPressed: () => _loadData(forceRefresh: true),
         ),
       ],
-    );
-  }
-
-  Widget _buildClockSection() {
-    return Container(
-      margin: const EdgeInsets.all(16),
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFF1A237E), Color(0xFF283593)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Column(
-        children: [
-          Text(
-            _currentTime,
-            style: GoogleFonts.orbitron(
-              fontSize: 42,
-              fontWeight: FontWeight.bold,
-              color: Colors.white,
-              letterSpacing: 4,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            _currentDate,
-            style: GoogleFonts.poppins(
-              fontSize: 14,
-              color: Colors.white70,
-            ),
-          ),
-          if (_weather != null) ...[
-            const SizedBox(height: 8),
-            Text(
-              '📍 ${_weather!.city}, ${_weather!.country}',
-              style: GoogleFonts.poppins(
-                fontSize: 13,
-                color: const Color(0xFF90CAF9),
-              ),
-            ),
-          ],
-        ],
-      ),
     );
   }
 

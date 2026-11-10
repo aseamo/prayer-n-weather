@@ -2,10 +2,14 @@
 import 'package:flutter/material.dart';
 import 'package:timezone/data/latest.dart' as tz;
 import 'screens/home_screen.dart';
+import 'screens/qibla_screen.dart';
 import 'screens/world_clock_screen.dart';
+import 'services/notification_service.dart';
 
-void main() {
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
   tz.initializeTimeZones();
+  await NotificationService().init();
   runApp(const MyApp());
 }
 
@@ -42,6 +46,7 @@ class _MainNavigationState extends State<MainNavigation> {
 
   final List<Widget> _screens = const [
     HomeScreen(),
+    QiblaScreen(),
     WorldClockScreen(),
   ];
 
@@ -71,6 +76,11 @@ class _MainNavigationState extends State<MainNavigation> {
               icon: Icon(Icons.wb_sunny_outlined),
               activeIcon: Icon(Icons.wb_sunny),
               label: 'Home',
+            ),
+            BottomNavigationBarItem(
+              icon: Icon(Icons.explore_outlined),
+              activeIcon: Icon(Icons.explore),
+              label: 'Qibla',
             ),
             BottomNavigationBarItem(
               icon: Icon(Icons.public_outlined),

@@ -1,4 +1,11 @@
 // lib/models/prayer_model.dart
+class CalculationMethod {
+  final int id;
+  final String name;
+  final String region;
+  const CalculationMethod(this.id, this.name, this.region);
+}
+
 class PrayerTimesModel {
   final String fajr;
   final String sunrise;
@@ -8,6 +15,19 @@ class PrayerTimesModel {
   final String isha;
   final String date;
   final String hijriDate;
+  final String methodName;
+
+  static const List<CalculationMethod> availableMethods = [
+    CalculationMethod(11, 'JAKIM', 'Malaysia'),
+    CalculationMethod(20, 'Kemenag', 'Indonesia'),
+    CalculationMethod(8, 'MUIS', 'Singapore & Gulf'),
+    CalculationMethod(4, 'Umm Al-Qura', 'Makkah / Saudi Arabia'),
+    CalculationMethod(3, 'Muslim World League (MWL)', 'Global / Europe'),
+    CalculationMethod(5, 'Egyptian General Authority', 'Egypt & Middle East'),
+    CalculationMethod(1, 'Univ. Islamic Sciences Karachi', 'Pakistan, India, BD'),
+    CalculationMethod(2, 'ISNA', 'North America'),
+    CalculationMethod(13, 'Diyanet', 'Turkey'),
+  ];
 
   PrayerTimesModel({
     required this.fajr,
@@ -18,11 +38,15 @@ class PrayerTimesModel {
     required this.isha,
     required this.date,
     required this.hijriDate,
+    this.methodName = 'Auto (Detected)',
   });
 
   factory PrayerTimesModel.fromJson(Map<String, dynamic> json) {
     final timings = json['data']['timings'];
     final dateInfo = json['data']['date'];
+    final meta = json['data']['meta'];
+    final methodInfo = meta?['method']?['name'] ?? 'Custom';
+
     return PrayerTimesModel(
       fajr: _cleanTime(timings['Fajr']),
       sunrise: _cleanTime(timings['Sunrise']),
@@ -33,11 +57,11 @@ class PrayerTimesModel {
       date: dateInfo['readable'] ?? '',
       hijriDate:
           '${dateInfo['hijri']['day']} ${dateInfo['hijri']['month']['en']} ${dateInfo['hijri']['year']} AH',
+      methodName: methodInfo,
     );
   }
 
   static String _cleanTime(String time) {
-    // Remove timezone offset if present e.g. "05:30 (WIB)"
     return time.split(' ')[0];
   }
 
@@ -64,6 +88,6 @@ class PrayerTimesModel {
         }
       }
     }
-    return 'Fajr'; // next day
+    return 'Fajr';
   }
 }
