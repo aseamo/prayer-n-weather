@@ -313,9 +313,10 @@ class _PrayerCardState extends State<PrayerCard> {
           // Prayer rows
           ...widget.prayerTimes.allPrayers.map((prayer) {
             final name = prayer['name']!;
+            final key = prayer['key'] ?? name;
             final isNext = name == nextPrayer;
-            final isSunrise = name == 'Sunrise';
-            final alertActive = _prayerAlerts[name] ?? true;
+            final isNonSalah = name == 'Syuruk' || name == 'Imsak' || name == 'Sunrise';
+            final alertActive = _prayerAlerts[key] ?? true;
 
             return Container(
               margin: const EdgeInsets.only(bottom: 8),
@@ -371,7 +372,7 @@ class _PrayerCardState extends State<PrayerCard> {
                       fontWeight: isNext ? FontWeight.bold : FontWeight.normal,
                     ),
                   ),
-                  if (!isSunrise) ...[
+                  if (!isNonSalah) ...[
                     const SizedBox(width: 8),
                     IconButton(
                       visualDensity: VisualDensity.compact,
@@ -386,7 +387,7 @@ class _PrayerCardState extends State<PrayerCard> {
                             ? const Color(0xFFFFD54F)
                             : Colors.white24,
                       ),
-                      onPressed: () => _toggleAlert(name),
+                      onPressed: () => _toggleAlert(key),
                     ),
                   ],
                 ],

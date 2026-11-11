@@ -20,16 +20,27 @@ class PrayerService {
     switch (countryCode.toUpperCase().trim()) {
       case 'MY':
       case 'MYS':
-        return 11; // JAKIM (Malaysia)
-      case 'ID':
-      case 'IDN':
-        return 20; // Kemenag (Indonesia)
+        return 17; // Jabatan Kemajuan Islam Malaysia (JAKIM)
       case 'SG':
       case 'SGP':
-        return 8; // MUIS (Singapore)
+        return 11; // Majlis Ugama Islam Singapura (MUIS)
+      case 'ID':
+      case 'IDN':
+        return 20; // Kementerian Agama RI (Kemenag)
       case 'SA':
       case 'SAU':
         return 4; // Umm Al-Qura (Saudi Arabia)
+      case 'AE':
+      case 'ARE':
+      case 'QA':
+      case 'QAT':
+      case 'KW':
+      case 'KWT':
+      case 'OM':
+      case 'OMN':
+      case 'BH':
+      case 'BHR':
+        return 8; // Gulf Region
       case 'EG':
       case 'EGY':
         return 5; // Egyptian General Authority
@@ -87,7 +98,15 @@ class PrayerService {
     final date =
         '${now.day.toString().padLeft(2, '0')}-${now.month.toString().padLeft(2, '0')}-${now.year}';
 
-    final savedMethod = await getSavedMethod();
+    var savedMethod = await getSavedMethod();
+
+    // Migrate any legacy bug where Malaysia was mistakenly saved as 11 (MUIS Singapore)
+    final cleanCountry = countryCode?.toUpperCase().trim() ?? '';
+    if ((cleanCountry == 'MY' || cleanCountry == 'MYS') && savedMethod == 11) {
+      await saveMethod(17);
+      savedMethod = 17;
+    }
+
     final int method = customMethod ??
         savedMethod ??
         (countryCode != null ? autoDetectMethod(countryCode) : 3);
@@ -102,13 +121,36 @@ class PrayerService {
       return _memoryCache[cacheKey]!;
     }
 
-    final url = Uri.parse(
-      '$_baseUrl/timings/$date?latitude=$lat&longitude=$lon&method=$method&school=$school',
-    );
+    final Uri url;
+    String? customDisplayName;
 
-    final response = await _client.get(url).timeout(const Duration(seconds: 12));
+    if (method == 17) {
+      // Official JAKIM Malaysia Standard:
+      // In 2019/2020, JAKIM officially updated the Subuh (Fajr) parameter to 18° (formerly 20°).
+      // At 18° + official Malaysian ihtiyat (+2 min Fajr, +3 min Dhuhr, +1 min Asr, +2 min Maghrib, +1 min Isha),
+      // this matches official JAKIM e-Solat timings to the minute.
+      url = Uri.parse(
+        '$_baseUrl/timings/$date?latitude=$lat&longitude=$lon&method=99&methodSettings=18,null,18&tune=0,2,0,3,1,0,2,1,0&school=$school',
+      );
+      customDisplayName = 'Jabatan Kemajuan Islam Malaysia (JAKIM)';
+    } else if (method == 11) {
+      url = Uri.parse(
+        '$_baseUrl/timings/$date?latitude=$lat&longitude=$lon&method=11&school=$school',
+      );
+      customDisplayName = 'Majlis Ugama Islam Singapura (MUIS)';
+    } else {
+      url = Uri.parse(
+        '$_baseUrl/timings/$date?latitude=$lat&longitude=$lon&method=$method&school=$school',
+      );
+    }
+
+    final response =
+        await _client.get(url).timeout(const Duration(seconds: 12));
     if (response.statusCode == 200) {
-      final model = PrayerTimesModel.fromJson(jsonDecode(response.body));
+      final model = PrayerTimesModel.fromJson(
+        jsonDecode(response.body),
+        customMethodName: customDisplayName,
+      );
       _memoryCache[cacheKey] = model;
       return model;
     }

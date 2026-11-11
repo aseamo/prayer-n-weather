@@ -194,11 +194,12 @@ class NotificationService {
         iOS: darwinDetails,
       );
 
+      final displayName = _getDisplayName(prayerName);
       try {
         await _notificationsPlugin.zonedSchedule(
           id,
-          'Time for $prayerName',
-          'Allahu Akbar — It is time for $prayerName prayer ($timeStr).',
+          'Time for $displayName',
+          'Allahu Akbar — It is time for $displayName prayer ($timeStr).',
           scheduledDate,
           details,
           androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
@@ -210,6 +211,23 @@ class NotificationService {
       } catch (_) {
         // Fallback for non-exact alarm restrictions if any
       }
+    }
+  }
+
+  String _getDisplayName(String key) {
+    switch (key) {
+      case 'Fajr':
+        return 'Subuh';
+      case 'Dhuhr':
+        return 'Zohor';
+      case 'Asr':
+        return 'Asar';
+      case 'Maghrib':
+        return 'Maghrib';
+      case 'Isha':
+        return 'Isyak';
+      default:
+        return key;
     }
   }
 }
