@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:timezone/data/latest.dart' as tz;
 import 'config/app_theme.dart';
 import 'screens/home_screen.dart';
+import 'screens/prayer_screen.dart';
 import 'screens/qibla_screen.dart';
 import 'screens/world_clock_screen.dart';
 import 'services/notification_service.dart';
@@ -10,6 +11,7 @@ import 'services/notification_service.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   tz.initializeTimeZones();
+  NotificationService.configureLocalTimeZone();
   await NotificationService().init();
 
   ErrorWidget.builder = (FlutterErrorDetails details) {
@@ -65,6 +67,7 @@ class _MainNavigationState extends State<MainNavigation> {
 
   final List<Widget> _screens = const [
     HomeScreen(),
+    PrayerScreen(),
     QiblaScreen(),
     WorldClockScreen(),
   ];
@@ -89,15 +92,20 @@ class _MainNavigationState extends State<MainNavigation> {
           backgroundColor: AppTheme.bgPrimary,
           selectedItemColor: AppTheme.accentBlue,
           unselectedItemColor: AppTheme.textMuted,
-          selectedFontSize: 12,
-          unselectedFontSize: 12,
+          selectedFontSize: 11,
+          unselectedFontSize: 11,
           type: BottomNavigationBarType.fixed,
           elevation: 0,
           items: const [
             BottomNavigationBarItem(
               icon: Icon(Icons.wb_sunny_outlined),
               activeIcon: Icon(Icons.wb_sunny),
-              label: 'Home',
+              label: 'Weather',
+            ),
+            BottomNavigationBarItem(
+              icon: Icon(Icons.mosque_outlined),
+              activeIcon: Icon(Icons.mosque),
+              label: 'Prayer',
             ),
             BottomNavigationBarItem(
               icon: Icon(Icons.explore_outlined),

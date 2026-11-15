@@ -1,5 +1,6 @@
 // lib/services/notification_service.dart
 import 'package:audioplayers/audioplayers.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/timezone.dart' as tz;
@@ -17,7 +18,13 @@ class NotificationService {
 
   bool get isPlayingAdzan => _isPlayingAdzan;
 
+  static const String channelId = 'prayer_adzan_channel_v3';
+  static const String channelName = 'Prayer Times & Adzan';
+
   Future<void> init() async {
+    // 1. Ensure timezone is correctly configured to the device's local offset
+    configureLocalTimeZone();
+
     const androidSettings =
         AndroidInitializationSettings('@mipmap/ic_launcher');
     const darwinSettings = DarwinInitializationSettings(
@@ -40,35 +47,75 @@ class NotificationService {
       },
     );
 
-    // Create high-importance Android Notification Channel with Adzan sound
+    // 2. Create high-importance Android Notification Channel with Adzan sound
     const androidChannel = AndroidNotificationChannel(
-      'prayer_adzan_channel',
-      'Prayer Times & Adzan',
-      description: 'Plays Adzan and alerts for daily prayer times',
+      channelId,
+      channelName,
+      description: 'Plays Adzan audio and alerts for daily prayer times',
       importance: Importance.max,
       sound: RawResourceAndroidNotificationSound('adzan'),
       playSound: true,
       enableVibration: true,
+      audioAttributesUsage: AudioAttributesUsage.alarm,
     );
 
-    await _notificationsPlugin
+    final androidPlugin = _notificationsPlugin
         .resolvePlatformSpecificImplementation<
-            AndroidFlutterLocalNotificationsPlugin>()
-        ?.createNotificationChannel(androidChannel);
+            AndroidFlutterLocalNotificationsPlugin>();
+
+    await androidPlugin?.createNotificationChannel(androidChannel);
 
     await _audioPlayer.setReleaseMode(ReleaseMode.stop);
-
     _audioPlayer.onPlayerStateChanged.listen((state) {
       _isPlayingAdzan = state == PlayerState.playing;
     });
+  }
+
+  /// Automatically matches device UTC offset to tz database (e.g. Asia/Kuala_Lumpur for UTC+8)
+  static void configureLocalTimeZone() {
+    final now = DateTime.now();
+    final offsetMs = now.timeZoneOffset.inMilliseconds;
+
+    // Common regional timezones first
+    const preferredNames = [
+      'Asia/Kuala_Lumpur',
+      'Asia/Singapore',
+      'Asia/Jakarta',
+      'Asia/Bangkok',
+      'Asia/Dubai',
+      'Asia/Riyadh',
+      'Europe/London',
+      'America/New_York',
+      'America/Los_Angeles',
+    ];
+
+    for (final name in preferredNames) {
+      final loc = tz.timeZoneDatabase.locations[name];
+      if (loc != null && loc.currentTimeZone.offset == offsetMs) {
+        tz.setLocalLocation(loc);
+        debugPrint('Configured tz.local to preferred: ${loc.name}');
+        return;
+      }
+    }
+
+    // Fallback: match any timezone in database with identical offset
+    for (final loc in tz.timeZoneDatabase.locations.values) {
+      if (loc.currentTimeZone.offset == offsetMs) {
+        tz.setLocalLocation(loc);
+        debugPrint('Configured tz.local to matching: ${loc.name}');
+        return;
+      }
+    }
   }
 
   Future<bool> requestPermissions() async {
     final androidPlugin = _notificationsPlugin
         .resolvePlatformSpecificImplementation<
             AndroidFlutterLocalNotificationsPlugin>();
-    final bool? granted = await androidPlugin?.requestNotificationsPermission();
-    return granted ?? true;
+    final bool? notifGranted =
+        await androidPlugin?.requestNotificationsPermission();
+    await androidPlugin?.requestExactAlarmsPermission();
+    return notifGranted ?? true;
   }
 
   // Play full Adzan inside the app (e.g. preview or manual trigger)
@@ -81,7 +128,7 @@ class NotificationService {
         _isPlayingAdzan = true;
       }
     } catch (e) {
-      // fallback
+      debugPrint('Adzan audio play error: $e');
     }
   }
 
@@ -96,14 +143,17 @@ class NotificationService {
     String body = 'It is time for prayer. Allahu Akbar!',
   }) async {
     const androidDetails = AndroidNotificationDetails(
-      'prayer_adzan_channel',
-      'Prayer Times & Adzan',
-      channelDescription: 'Plays Adzan and alerts for daily prayer times',
+      channelId,
+      channelName,
+      channelDescription: 'Plays Adzan audio and alerts for daily prayer times',
       importance: Importance.max,
       priority: Priority.high,
       sound: RawResourceAndroidNotificationSound('adzan'),
       playSound: true,
       enableVibration: true,
+      audioAttributesUsage: AudioAttributesUsage.alarm,
+      category: AndroidNotificationCategory.alarm,
+      fullScreenIntent: true,
     );
 
     const darwinDetails = DarwinNotificationDetails(
@@ -129,6 +179,7 @@ class NotificationService {
 
   // Schedule daily notifications for prayers
   Future<void> schedulePrayerNotifications(PrayerTimesModel prayerTimes) async {
+    configureLocalTimeZone();
     final prefs = await SharedPreferences.getInstance();
     final prayersToSchedule = [
       {'id': 1, 'name': 'Fajr', 'time': prayerTimes.fajr},
@@ -172,14 +223,17 @@ class NotificationService {
       }
 
       const androidDetails = AndroidNotificationDetails(
-        'prayer_adzan_channel',
-        'Prayer Times & Adzan',
-        channelDescription: 'Plays Adzan and alerts for daily prayer times',
+        channelId,
+        channelName,
+        channelDescription: 'Plays Adzan audio and alerts for daily prayer times',
         importance: Importance.max,
         priority: Priority.high,
         sound: RawResourceAndroidNotificationSound('adzan'),
         playSound: true,
         enableVibration: true,
+        audioAttributesUsage: AudioAttributesUsage.alarm,
+        category: AndroidNotificationCategory.alarm,
+        fullScreenIntent: true,
       );
 
       const darwinDetails = DarwinNotificationDetails(
@@ -195,6 +249,7 @@ class NotificationService {
       );
 
       final displayName = _getDisplayName(prayerName);
+
       try {
         await _notificationsPlugin.zonedSchedule(
           id,
@@ -208,8 +263,26 @@ class NotificationService {
           matchDateTimeComponents: DateTimeComponents.time,
           payload: 'stop_adzan',
         );
-      } catch (_) {
-        // Fallback for non-exact alarm restrictions if any
+        debugPrint(
+            'Scheduled $displayName exact alarm at: $scheduledDate ($timeStr)');
+      } catch (e) {
+        debugPrint('Exact alarm failed for $displayName, trying fallback: $e');
+        try {
+          await _notificationsPlugin.zonedSchedule(
+            id,
+            'Time for $displayName',
+            'Allahu Akbar — It is time for $displayName prayer ($timeStr).',
+            scheduledDate,
+            details,
+            androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+            uiLocalNotificationDateInterpretation:
+                UILocalNotificationDateInterpretation.absoluteTime,
+            matchDateTimeComponents: DateTimeComponents.time,
+            payload: 'stop_adzan',
+          );
+        } catch (err) {
+          debugPrint('Notification scheduling error: $err');
+        }
       }
     }
   }

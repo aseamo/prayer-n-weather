@@ -46,7 +46,7 @@ class _WeatherCardState extends State<WeatherCard> {
   Widget build(BuildContext context) {
     final weather = widget.weather;
     final now = DateTime.now();
-    final formattedDateTime = DateFormat('EEEE, MMM d, h:mm a').format(now);
+    final formattedDate = DateFormat('EEEE, MMM d').format(now);
     final sunriseText = _formatTime(weather.sunrise);
     final sunsetText = _formatTime(weather.sunset);
 
@@ -59,10 +59,10 @@ class _WeatherCardState extends State<WeatherCard> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Top Header (Location, Condition, Date/Time, Sunrise/Sunset)
+              // Top Header (Location, Condition, Date, Sunrise/Sunset)
               _buildHeader(
                 weather: weather,
-                formattedDateTime: formattedDateTime,
+                formattedDate: formattedDate,
                 sunriseText: sunriseText,
                 sunsetText: sunsetText,
                 isWide: isWide,
@@ -109,7 +109,7 @@ class _WeatherCardState extends State<WeatherCard> {
   // 1. Top Header
   Widget _buildHeader({
     required WeatherModel weather,
-    required String formattedDateTime,
+    required String formattedDate,
     required String sunriseText,
     required String sunsetText,
     required bool isWide,
@@ -118,7 +118,7 @@ class _WeatherCardState extends State<WeatherCard> {
         ? '${weather.city}, ${weather.country}'
         : weather.city;
 
-    final conditionText = '${_capitalize(weather.description)} • $formattedDateTime';
+    final conditionText = '${_capitalize(weather.description)} • $formattedDate';
     final sunInfoText = 'Sunrise $sunriseText • Sunset $sunsetText';
 
     if (isWide) {

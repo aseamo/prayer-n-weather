@@ -13,7 +13,6 @@ import '../models/weather_model.dart';
 import '../models/air_quality_model.dart';
 import '../models/prayer_model.dart';
 import '../widgets/weather_card.dart';
-import '../widgets/prayer_card.dart';
 import '../widgets/air_quality_card.dart';
 import '../widgets/advice_card.dart';
 import '../widgets/digital_clock_card.dart';
@@ -28,7 +27,6 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   WeatherModel? _weather;
   AirQualityModel? _airQuality;
-  PrayerTimesModel? _prayerTimes;
   bool _loading = true;
   String? _error;
   double? _locationAccuracy; // metres
@@ -71,22 +69,25 @@ class _HomeScreenState extends State<HomeScreen> {
       setState(() {
         _weather = results[0] as WeatherModel;
         _airQuality = results[1] as AirQualityModel;
-        _prayerTimes = prayerTimes;
         _loading = false;
       });
 
-      // Schedule daily Adzan alerts in the background
+      // Prompt for notifications on launch and schedule daily Adzan alerts
+      await NotificationService().requestPermissions();
       unawaited(NotificationService().schedulePrayerNotifications(prayerTimes));
     } catch (e) {
       if (!mounted) return;
-      String userMessage = 'Unable to load data. Please check your internet connection and GPS.';
+      String userMessage =
+          'Unable to load data. Please check your internet connection and GPS.';
       final errStr = e.toString().toLowerCase();
       if (errStr.contains('permission') || errStr.contains('denied')) {
-        userMessage = 'Location permission is required to detect local prayer times and weather.';
+        userMessage =
+            'Location permission is required to detect local prayer times and weather.';
       } else if (errStr.contains('timeout')) {
         userMessage = 'Network connection timed out. Please tap Try Again.';
       } else if (errStr.contains('socket') || errStr.contains('network')) {
-        userMessage = 'No internet connection detected. Please verify your connection.';
+        userMessage =
+            'No internet connection detected. Please verify your connection.';
       }
       setState(() {
         _error = userMessage;
@@ -123,22 +124,19 @@ class _HomeScreenState extends State<HomeScreen> {
               else
                 SliverList(
                   delegate: SliverChildListDelegate([
-                    if (_weather != null) WeatherCard(weather: _weather!),
+                    // Live Location Clock placed prominently above weather
                     DigitalClockCard(
                       cityName: _weather?.city,
                       countryName: _weather?.country,
                       locationAccuracy: _locationAccuracy,
                     ),
-                    if (_prayerTimes != null)
-                      PrayerCard(
-                        prayerTimes: _prayerTimes!,
-                        onRefresh: _loadData,
-                      ),
+                    if (_weather != null) WeatherCard(weather: _weather!),
                     if (_airQuality != null)
                       AirQualityCard(airQuality: _airQuality!),
                     if (_weather != null && _airQuality != null)
                       AdviceSection(
-                        advices: AdviceService.getAdvices(_weather!, _airQuality!),
+                        advices:
+                            AdviceService.getAdvices(_weather!, _airQuality!),
                       ),
                     const SizedBox(height: 24),
                   ]),
@@ -156,7 +154,7 @@ class _HomeScreenState extends State<HomeScreen> {
       floating: true,
       elevation: 0,
       title: const Text(
-        'Prayer & Weather',
+        'Weather & Air Quality',
         style: TextStyle(
           color: AppTheme.textPrimary,
           fontWeight: FontWeight.w700,
