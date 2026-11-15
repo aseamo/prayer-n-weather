@@ -79,8 +79,17 @@ class _HomeScreenState extends State<HomeScreen> {
       unawaited(NotificationService().schedulePrayerNotifications(prayerTimes));
     } catch (e) {
       if (!mounted) return;
+      String userMessage = 'Unable to load data. Please check your internet connection and GPS.';
+      final errStr = e.toString().toLowerCase();
+      if (errStr.contains('permission') || errStr.contains('denied')) {
+        userMessage = 'Location permission is required to detect local prayer times and weather.';
+      } else if (errStr.contains('timeout')) {
+        userMessage = 'Network connection timed out. Please tap Try Again.';
+      } else if (errStr.contains('socket') || errStr.contains('network')) {
+        userMessage = 'No internet connection detected. Please verify your connection.';
+      }
       setState(() {
-        _error = e.toString().replaceAll('Exception: ', '');
+        _error = userMessage;
         _loading = false;
       });
     }
