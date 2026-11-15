@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:timezone/timezone.dart' as tz;
 import 'dart:async';
 
+import '../config/app_theme.dart';
 import '../models/pinned_location_model.dart';
 import '../services/pinned_location_service.dart';
 
@@ -104,9 +105,10 @@ class _WorldClockScreenState extends State<WorldClockScreen> {
 
     showModalBottomSheet(
       context: context,
-      backgroundColor: const Color(0xFF1A2744),
+      backgroundColor: AppTheme.bgSecondary,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        side: BorderSide(color: AppTheme.cardBorder),
       ),
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setModalState) => Padding(
@@ -114,28 +116,28 @@ class _WorldClockScreenState extends State<WorldClockScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
+              const Text(
                 'Pin a Location',
-                style: GoogleFonts.poppins(
-                  color: Colors.white,
+                style: TextStyle(
+                  color: AppTheme.textPrimary,
                   fontSize: 18,
                   fontWeight: FontWeight.w600,
                 ),
               ),
               const SizedBox(height: 16),
               DropdownButtonFormField<String>(
-                dropdownColor: const Color(0xFF1A2744),
-                style: const TextStyle(color: Colors.white),
+                dropdownColor: AppTheme.bgSecondary,
+                style: const TextStyle(color: AppTheme.textPrimary),
                 decoration: InputDecoration(
                   labelText: 'Select City',
-                  labelStyle: const TextStyle(color: Colors.white60),
+                  labelStyle: const TextStyle(color: AppTheme.textSecondary),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(color: Colors.white24),
+                    borderSide: const BorderSide(color: AppTheme.cardBorder),
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(color: Colors.white24),
+                    borderSide: const BorderSide(color: AppTheme.cardBorder),
                   ),
                 ),
                 items: _commonTimezones
@@ -143,7 +145,7 @@ class _WorldClockScreenState extends State<WorldClockScreen> {
                           value: e['tz'],
                           child: Text(
                             e['name']!,
-                            style: const TextStyle(color: Colors.white),
+                            style: const TextStyle(color: AppTheme.textPrimary),
                           ),
                         ))
                     .toList(),
@@ -163,7 +165,9 @@ class _WorldClockScreenState extends State<WorldClockScreen> {
                       ? null
                       : () async {
                           await PinnedLocationService.add(PinnedLocation(
-                            id: DateTime.now().millisecondsSinceEpoch.toString(),
+                            id: DateTime.now()
+                                .millisecondsSinceEpoch
+                                .toString(),
                             name: selectedName!,
                             timezone: selectedTz!,
                             lat: 0,
@@ -173,15 +177,16 @@ class _WorldClockScreenState extends State<WorldClockScreen> {
                           if (ctx.mounted) Navigator.pop(ctx);
                         },
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF1565C0),
+                    backgroundColor: AppTheme.accentBlue,
                     padding: const EdgeInsets.symmetric(vertical: 14),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),
                   ),
-                  child: Text(
+                  child: const Text(
                     'Pin Location',
-                    style: GoogleFonts.poppins(color: Colors.white),
+                    style: TextStyle(
+                        color: Colors.white, fontWeight: FontWeight.w600),
                   ),
                 ),
               ),
@@ -195,31 +200,36 @@ class _WorldClockScreenState extends State<WorldClockScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0F1A2E),
+      backgroundColor: AppTheme.bgPrimary,
       appBar: AppBar(
-        backgroundColor: const Color(0xFF0F1A2E),
-        title: Text(
+        backgroundColor: AppTheme.bgPrimary,
+        elevation: 0,
+        title: const Text(
           'World Clock',
-          style: GoogleFonts.poppins(color: Colors.white, fontWeight: FontWeight.w600),
+          style: TextStyle(
+            color: AppTheme.textPrimary,
+            fontWeight: FontWeight.w700,
+            fontSize: 18,
+          ),
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.add, color: Colors.white),
+            icon: const Icon(Icons.add, color: AppTheme.textPrimary),
             onPressed: _showAddDialog,
           ),
         ],
       ),
       body: _pins.isEmpty
-          ? Center(
+          ? const Center(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Icon(Icons.public, size: 64, color: Colors.white24),
-                  const SizedBox(height: 16),
+                  Icon(Icons.public, size: 56, color: AppTheme.cardBorderLight),
+                  SizedBox(height: 16),
                   Text(
                     'No pinned locations yet.\nTap + to add a city.',
                     textAlign: TextAlign.center,
-                    style: GoogleFonts.poppins(color: Colors.white38, fontSize: 15),
+                    style: TextStyle(color: AppTheme.textMuted, fontSize: 14),
                   ),
                 ],
               ),
@@ -238,21 +248,22 @@ class _WorldClockScreenState extends State<WorldClockScreen> {
                     alignment: Alignment.centerRight,
                     padding: const EdgeInsets.only(right: 20),
                     decoration: BoxDecoration(
-                      color: Colors.red.shade800,
+                      color: Colors.red.shade900,
                       borderRadius: BorderRadius.circular(16),
                     ),
-                    child: const Icon(Icons.delete, color: Colors.white),
+                    child: const Icon(Icons.delete_outline, color: Colors.white),
                   ),
                   onDismissed: (_) async {
                     await PinnedLocationService.remove(pin.id);
                     setState(() => _pins.removeAt(i));
                   },
                   child: Container(
-                    margin: const EdgeInsets.only(bottom: 12),
-                    padding: const EdgeInsets.all(18),
+                    margin: const EdgeInsets.only(bottom: 10),
+                    padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF1A2744),
+                      color: AppTheme.bgSecondary,
                       borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: AppTheme.cardBorder),
                     ),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -262,16 +273,17 @@ class _WorldClockScreenState extends State<WorldClockScreen> {
                           children: [
                             Text(
                               pin.name,
-                              style: GoogleFonts.poppins(
-                                color: Colors.white,
+                              style: const TextStyle(
+                                color: AppTheme.textPrimary,
                                 fontSize: 16,
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
+                            const SizedBox(height: 3),
                             Text(
                               date,
-                              style: GoogleFonts.poppins(
-                                color: Colors.white54,
+                              style: const TextStyle(
+                                color: AppTheme.textSecondary,
                                 fontSize: 12,
                               ),
                             ),
@@ -279,10 +291,11 @@ class _WorldClockScreenState extends State<WorldClockScreen> {
                         ),
                         Text(
                           time,
-                          style: GoogleFonts.orbitron(
-                            color: const Color(0xFF64B5F6),
-                            fontSize: 22,
-                            fontWeight: FontWeight.bold,
+                          style: GoogleFonts.inter(
+                            color: AppTheme.accentBlue,
+                            fontSize: 20,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 1,
                           ),
                         ),
                       ],

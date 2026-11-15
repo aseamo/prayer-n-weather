@@ -3,7 +3,7 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_compass/flutter_compass.dart';
-import 'package:google_fonts/google_fonts.dart';
+import '../config/app_theme.dart';
 import '../services/location_service.dart';
 import '../services/qibla_service.dart';
 
@@ -84,20 +84,21 @@ class _QiblaScreenState extends State<QiblaScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0F1A2E),
+      backgroundColor: AppTheme.bgPrimary,
       appBar: AppBar(
-        backgroundColor: const Color(0xFF0F1A2E),
+        backgroundColor: AppTheme.bgPrimary,
         elevation: 0,
-        title: Text(
+        title: const Text(
           'Qibla Direction',
-          style: GoogleFonts.poppins(
-            color: Colors.white,
-            fontWeight: FontWeight.w600,
+          style: TextStyle(
+            color: AppTheme.textPrimary,
+            fontWeight: FontWeight.w700,
+            fontSize: 18,
           ),
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.refresh, color: Colors.white70),
+            icon: const Icon(Icons.refresh, color: AppTheme.textSecondary),
             onPressed: _initLocationAndCompass,
           ),
         ],
@@ -105,7 +106,7 @@ class _QiblaScreenState extends State<QiblaScreen> {
       body: SafeArea(
         child: _loading
             ? const Center(
-                child: CircularProgressIndicator(color: Color(0xFF64B5F6)),
+                child: CircularProgressIndicator(color: AppTheme.accentBlue),
               )
             : _error != null
                 ? Center(
@@ -115,24 +116,27 @@ class _QiblaScreenState extends State<QiblaScreen> {
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           const Icon(Icons.explore_off,
-                              size: 64, color: Colors.redAccent),
+                              size: 56, color: Colors.redAccent),
                           const SizedBox(height: 16),
                           Text(
                             _error!,
                             textAlign: TextAlign.center,
-                            style: GoogleFonts.poppins(
-                              color: Colors.white70,
+                            style: const TextStyle(
+                              color: AppTheme.textSecondary,
                               fontSize: 14,
                             ),
                           ),
-                          const SizedBox(height: 16),
+                          const SizedBox(height: 20),
                           ElevatedButton.icon(
                             onPressed: _initLocationAndCompass,
-                            icon: const Icon(Icons.refresh),
+                            icon: const Icon(Icons.refresh, size: 18),
                             label: const Text('Try Again'),
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFF1565C0),
+                              backgroundColor: AppTheme.accentBlue,
                               foregroundColor: Colors.white,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
                             ),
                           ),
                         ],
@@ -158,17 +162,11 @@ class _QiblaScreenState extends State<QiblaScreen> {
           Container(
             padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [Color(0xFF1A2744), Color(0xFF152238)],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
+              color: AppTheme.bgSecondary,
               borderRadius: BorderRadius.circular(16),
               border: Border.all(
-                color: isAligned
-                    ? const Color(0xFFFFD54F)
-                    : const Color(0xFF1E3A5F),
-                width: isAligned ? 2 : 1,
+                color: isAligned ? AppTheme.accentGold : AppTheme.cardBorder,
+                width: isAligned ? 1.5 : 1,
               ),
             ),
             child: Row(
@@ -179,57 +177,57 @@ class _QiblaScreenState extends State<QiblaScreen> {
                   children: [
                     Text(
                       '📍 $_cityName',
-                      style: GoogleFonts.poppins(
-                        color: Colors.white70,
+                      style: const TextStyle(
+                        color: AppTheme.textSecondary,
                         fontSize: 13,
                       ),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       '${_qiblaBearing.round()}° ${QiblaService.getCardinalDirection(_qiblaBearing)}',
-                      style: GoogleFonts.orbitron(
-                        color: const Color(0xFFFFD54F),
+                      style: const TextStyle(
+                        color: AppTheme.accentGold,
                         fontSize: 26,
-                        fontWeight: FontWeight.bold,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
-                    Text(
+                    const Text(
                       'Qibla Bearing',
-                      style: GoogleFonts.poppins(
-                        color: Colors.white38,
+                      style: TextStyle(
+                        color: AppTheme.textMuted,
                         fontSize: 11,
                       ),
                     ),
                   ],
                 ),
                 Container(
-                  height: 50,
+                  height: 48,
                   width: 1,
-                  color: Colors.white12,
+                  color: AppTheme.cardBorder,
                 ),
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    Text(
+                    const Text(
                       '🕋 Distance',
-                      style: GoogleFonts.poppins(
-                        color: Colors.white70,
+                      style: TextStyle(
+                        color: AppTheme.textSecondary,
                         fontSize: 13,
                       ),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       '${_distanceToKaaba.round()} km',
-                      style: GoogleFonts.orbitron(
-                        color: const Color(0xFF64B5F6),
+                      style: const TextStyle(
+                        color: AppTheme.accentBlue,
                         fontSize: 22,
-                        fontWeight: FontWeight.bold,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
-                    Text(
+                    const Text(
                       'To Holy Kaaba',
-                      style: GoogleFonts.poppins(
-                        color: Colors.white38,
+                      style: TextStyle(
+                        color: AppTheme.textMuted,
                         fontSize: 11,
                       ),
                     ),
@@ -239,18 +237,18 @@ class _QiblaScreenState extends State<QiblaScreen> {
             ),
           ),
 
-          const SizedBox(height: 24),
+          const SizedBox(height: 20),
 
           // Alignment status badge
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             decoration: BoxDecoration(
               color: isAligned
-                  ? const Color(0xFFFFD54F).withValues(alpha: 0.2)
-                  : const Color(0xFF1A2744),
+                  ? AppTheme.accentGold.withValues(alpha: 0.15)
+                  : AppTheme.pillBg,
               borderRadius: BorderRadius.circular(20),
               border: Border.all(
-                color: isAligned ? const Color(0xFFFFD54F) : Colors.white12,
+                color: isAligned ? AppTheme.accentGold : AppTheme.cardBorderLight,
               ),
             ),
             child: Row(
@@ -265,9 +263,9 @@ class _QiblaScreenState extends State<QiblaScreen> {
                   isAligned
                       ? 'You are facing the Qibla!'
                       : 'Rotate phone until needle aligns with 🕋',
-                  style: GoogleFonts.poppins(
-                    color: isAligned ? const Color(0xFFFFD54F) : Colors.white70,
-                    fontWeight: isAligned ? FontWeight.bold : FontWeight.normal,
+                  style: TextStyle(
+                    color: isAligned ? AppTheme.accentGold : AppTheme.textSecondary,
+                    fontWeight: isAligned ? FontWeight.w700 : FontWeight.normal,
                     fontSize: 13,
                   ),
                 ),
@@ -303,45 +301,45 @@ class _QiblaScreenState extends State<QiblaScreen> {
                         Container(
                           padding: const EdgeInsets.all(6),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFFFD54F),
+                            color: AppTheme.accentGold,
                             shape: BoxShape.circle,
                             boxShadow: [
                               BoxShadow(
-                                color: const Color(0xFFFFD54F).withValues(alpha: 0.6),
+                                color: AppTheme.accentGold.withValues(alpha: 0.5),
                                 blurRadius: 16,
                                 spreadRadius: 2,
                               ),
                             ],
                           ),
-                          child: const Text('🕋', style: TextStyle(fontSize: 22)),
+                          child: const Text('🕋', style: TextStyle(fontSize: 20)),
                         ),
                         Container(
-                          width: 4,
-                          height: 80,
+                          width: 3.5,
+                          height: 76,
                           decoration: BoxDecoration(
                             gradient: const LinearGradient(
-                              colors: [Color(0xFFFFD54F), Colors.transparent],
+                              colors: [AppTheme.accentGold, Colors.transparent],
                               begin: Alignment.topCenter,
                               end: Alignment.bottomCenter,
                             ),
                             borderRadius: BorderRadius.circular(2),
                           ),
                         ),
-                        const SizedBox(height: 70), // offset
+                        const SizedBox(height: 66), // offset
                       ],
                     ),
                   ),
 
                   // Center Pin
                   Container(
-                    width: 20,
-                    height: 20,
+                    width: 18,
+                    height: 18,
                     decoration: BoxDecoration(
                       color: Colors.white,
                       shape: BoxShape.circle,
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.5),
+                          color: Colors.black.withValues(alpha: 0.6),
                           blurRadius: 6,
                         ),
                       ],
@@ -354,11 +352,11 @@ class _QiblaScreenState extends State<QiblaScreen> {
 
           const SizedBox(height: 24),
 
-          Text(
+          const Text(
             'Keep your phone horizontal on a flat surface away from magnets for best precision.',
             textAlign: TextAlign.center,
-            style: GoogleFonts.poppins(
-              color: Colors.white38,
+            style: TextStyle(
+              color: AppTheme.textMuted,
               fontSize: 12,
             ),
           ),
@@ -376,15 +374,15 @@ class _CompassDialPainter extends CustomPainter {
 
     // Background circle
     final bgPaint = Paint()
-      ..color = const Color(0xFF132038)
+      ..color = AppTheme.bgSecondary
       ..style = PaintingStyle.fill;
     canvas.drawCircle(center, radius, bgPaint);
 
     // Outer border
     final borderPaint = Paint()
-      ..color = const Color(0xFF1E3A5F)
+      ..color = AppTheme.cardBorder
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 3;
+      ..strokeWidth = 2.5;
     canvas.drawCircle(center, radius - 2, borderPaint);
 
     // Cardinal directions
@@ -407,7 +405,7 @@ class _CompassDialPainter extends CustomPainter {
       final tickPaint = Paint()
         ..color = deg == 0
             ? Colors.redAccent
-            : (isCardinal ? Colors.white70 : Colors.white24)
+            : (isCardinal ? AppTheme.textSecondary : AppTheme.cardBorderLight)
         ..strokeWidth = isCardinal ? 2.5 : 1.2;
 
       canvas.drawLine(p1, p2, tickPaint);
@@ -418,7 +416,7 @@ class _CompassDialPainter extends CustomPainter {
       final textSpan = TextSpan(
         text: text,
         style: TextStyle(
-          color: text == 'N' ? Colors.redAccent : Colors.white,
+          color: text == 'N' ? Colors.redAccent : AppTheme.textPrimary,
           fontWeight: FontWeight.bold,
           fontSize: 14,
         ),

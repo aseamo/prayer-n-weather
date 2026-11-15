@@ -1,6 +1,6 @@
 // lib/widgets/advice_card.dart
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import '../config/app_theme.dart';
 
 class AdviceSection extends StatelessWidget {
   final List<Map<String, String>> advices;
@@ -13,16 +13,16 @@ class AdviceSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+        const Padding(
+          padding: EdgeInsets.fromLTRB(20, 16, 16, 8),
           child: Row(
             children: [
-              const Icon(Icons.lightbulb_outline, color: Color(0xFFFFD54F)),
-              const SizedBox(width: 8),
+              Icon(Icons.lightbulb_outline, color: AppTheme.accentGold, size: 18),
+              SizedBox(width: 8),
               Text(
                 'Health & Weather Advice',
-                style: GoogleFonts.poppins(
-                  color: Colors.white,
+                style: TextStyle(
+                  color: AppTheme.textPrimary,
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
                 ),
@@ -33,19 +33,19 @@ class AdviceSection extends StatelessWidget {
         ...advices.map((advice) {
           final color = Color(int.parse(advice['color']!));
           return Container(
-            margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
-            padding: const EdgeInsets.all(16),
+            margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+            padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: color.withValues(alpha: 0.4)),
+              color: AppTheme.bgSecondary,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: AppTheme.cardBorder),
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   advice['icon']!,
-                  style: const TextStyle(fontSize: 28),
+                  style: const TextStyle(fontSize: 24),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -54,18 +54,19 @@ class AdviceSection extends StatelessWidget {
                     children: [
                       Text(
                         advice['title']!,
-                        style: GoogleFonts.poppins(
+                        style: TextStyle(
                           color: color,
                           fontWeight: FontWeight.w600,
-                          fontSize: 14,
+                          fontSize: 13,
                         ),
                       ),
-                      const SizedBox(height: 2),
+                      const SizedBox(height: 3),
                       Text(
                         advice['body']!,
-                        style: GoogleFonts.poppins(
-                          color: Colors.white70,
-                          fontSize: 13,
+                        style: const TextStyle(
+                          color: AppTheme.textSecondary,
+                          fontSize: 12,
+                          height: 1.3,
                         ),
                       ),
                     ],

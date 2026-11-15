@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../config/app_theme.dart';
 import '../models/prayer_model.dart';
 import '../services/notification_service.dart';
 import '../services/prayer_service.dart';
@@ -72,10 +73,11 @@ class _PrayerCardState extends State<PrayerCard> {
 
     showModalBottomSheet(
       context: context,
-      backgroundColor: const Color(0xFF132038),
+      backgroundColor: AppTheme.bgSecondary,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        side: BorderSide(color: AppTheme.cardBorder),
       ),
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setModalState) => Padding(
@@ -87,24 +89,24 @@ class _PrayerCardState extends State<PrayerCard> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
+                  const Text(
                     'Calculation Method',
-                    style: GoogleFonts.poppins(
-                      color: Colors.white,
+                    style: TextStyle(
+                      color: AppTheme.textPrimary,
                       fontSize: 18,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.close, color: Colors.white60),
+                    icon: const Icon(Icons.close, color: AppTheme.textSecondary),
                     onPressed: () => Navigator.pop(ctx),
                   ),
                 ],
               ),
-              Text(
+              const Text(
                 'Choose your local Islamic council or authority for exact timings:',
-                style: GoogleFonts.poppins(
-                  color: Colors.white54,
+                style: TextStyle(
+                  color: AppTheme.textSecondary,
                   fontSize: 12,
                 ),
               ),
@@ -121,10 +123,10 @@ class _PrayerCardState extends State<PrayerCard> {
                       contentPadding: EdgeInsets.zero,
                       title: Text(
                         m.name,
-                        style: GoogleFonts.poppins(
+                        style: TextStyle(
                           color: isSelected
-                              ? const Color(0xFFFFD54F)
-                              : Colors.white,
+                              ? AppTheme.accentGold
+                              : AppTheme.textPrimary,
                           fontWeight:
                               isSelected ? FontWeight.w600 : FontWeight.normal,
                           fontSize: 14,
@@ -132,14 +134,14 @@ class _PrayerCardState extends State<PrayerCard> {
                       ),
                       subtitle: Text(
                         m.region,
-                        style: GoogleFonts.poppins(
-                          color: Colors.white38,
+                        style: const TextStyle(
+                          color: AppTheme.textMuted,
                           fontSize: 11,
                         ),
                       ),
                       trailing: isSelected
                           ? const Icon(Icons.check_circle,
-                              color: Color(0xFFFFD54F))
+                              color: AppTheme.accentGold)
                           : null,
                       onTap: () async {
                         await PrayerService.saveMethod(m.id);
@@ -152,12 +154,12 @@ class _PrayerCardState extends State<PrayerCard> {
                   },
                 ),
               ),
-              const Divider(color: Colors.white12),
+              const Divider(color: AppTheme.cardBorder),
               const SizedBox(height: 8),
-              Text(
+              const Text(
                 'Asr Juristic Method',
-                style: GoogleFonts.poppins(
-                  color: Colors.white70,
+                style: TextStyle(
+                  color: AppTheme.textSecondary,
                   fontSize: 14,
                   fontWeight: FontWeight.w500,
                 ),
@@ -169,12 +171,15 @@ class _PrayerCardState extends State<PrayerCard> {
                     child: OutlinedButton(
                       style: OutlinedButton.styleFrom(
                         backgroundColor: currentSchoolId == 0
-                            ? const Color(0xFF1565C0).withValues(alpha: 0.4)
+                            ? AppTheme.pillActive
                             : Colors.transparent,
                         side: BorderSide(
                           color: currentSchoolId == 0
-                              ? const Color(0xFF64B5F6)
-                              : Colors.white24,
+                              ? AppTheme.accentBlue
+                              : AppTheme.cardBorder,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
                         ),
                       ),
                       onPressed: () async {
@@ -184,10 +189,10 @@ class _PrayerCardState extends State<PrayerCard> {
                           widget.onRefresh();
                         }
                       },
-                      child: Text(
+                      child: const Text(
                         'Shafi\'i / Standard',
-                        style: GoogleFonts.poppins(
-                          color: Colors.white,
+                        style: TextStyle(
+                          color: AppTheme.textPrimary,
                           fontSize: 12,
                         ),
                       ),
@@ -198,12 +203,15 @@ class _PrayerCardState extends State<PrayerCard> {
                     child: OutlinedButton(
                       style: OutlinedButton.styleFrom(
                         backgroundColor: currentSchoolId == 1
-                            ? const Color(0xFF1565C0).withValues(alpha: 0.4)
+                            ? AppTheme.pillActive
                             : Colors.transparent,
                         side: BorderSide(
                           color: currentSchoolId == 1
-                              ? const Color(0xFF64B5F6)
-                              : Colors.white24,
+                              ? AppTheme.accentBlue
+                              : AppTheme.cardBorder,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
                         ),
                       ),
                       onPressed: () async {
@@ -213,10 +221,10 @@ class _PrayerCardState extends State<PrayerCard> {
                           widget.onRefresh();
                         }
                       },
-                      child: Text(
+                      child: const Text(
                         'Hanafi',
-                        style: GoogleFonts.poppins(
-                          color: Colors.white,
+                        style: TextStyle(
+                          color: AppTheme.textPrimary,
                           fontSize: 12,
                         ),
                       ),
@@ -237,10 +245,11 @@ class _PrayerCardState extends State<PrayerCard> {
 
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: const Color(0xFF1A2744),
-        borderRadius: BorderRadius.circular(20),
+        color: AppTheme.bgSecondary,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppTheme.cardBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -248,12 +257,12 @@ class _PrayerCardState extends State<PrayerCard> {
           // Header
           Row(
             children: [
-              const Text('🕌', style: TextStyle(fontSize: 20)),
+              const Text('🕌', style: TextStyle(fontSize: 18)),
               const SizedBox(width: 8),
-              Text(
+              const Text(
                 'Prayer Times',
-                style: GoogleFonts.poppins(
-                  color: Colors.white,
+                style: TextStyle(
+                  color: AppTheme.textPrimary,
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
                 ),
@@ -261,46 +270,47 @@ class _PrayerCardState extends State<PrayerCard> {
               const Spacer(),
               Text(
                 widget.prayerTimes.hijriDate,
-                style: GoogleFonts.poppins(
-                  color: const Color(0xFFFFD54F),
-                  fontSize: 11,
+                style: const TextStyle(
+                  color: AppTheme.accentGold,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
                 ),
               ),
             ],
           ),
 
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
 
           // Method tuning badge
           GestureDetector(
             onTap: _showMethodSelector,
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(
-                color: const Color(0xFF0F1A2E),
+                color: AppTheme.pillBg,
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: Colors.white12),
+                border: Border.all(color: AppTheme.cardBorderLight),
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.tune, color: Color(0xFF64B5F6), size: 14),
-                  const SizedBox(width: 6),
+                  const Icon(Icons.tune, color: AppTheme.accentBlue, size: 14),
+                  const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       'Method: ${widget.prayerTimes.methodName}',
-                      style: GoogleFonts.poppins(
-                        color: Colors.white70,
+                      style: const TextStyle(
+                        color: AppTheme.textSecondary,
                         fontSize: 11,
                       ),
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
-                  Text(
+                  const Text(
                     'Change',
-                    style: GoogleFonts.poppins(
-                      color: const Color(0xFF64B5F6),
+                    style: TextStyle(
+                      color: AppTheme.accentBlue,
                       fontSize: 11,
-                      fontWeight: FontWeight.w500,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ],
@@ -308,36 +318,35 @@ class _PrayerCardState extends State<PrayerCard> {
             ),
           ),
 
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
 
           // Prayer rows
           ...widget.prayerTimes.allPrayers.map((prayer) {
             final name = prayer['name']!;
             final key = prayer['key'] ?? name;
             final isNext = name == nextPrayer;
-            final isNonSalah = name == 'Syuruk' || name == 'Imsak' || name == 'Sunrise';
+            final isNonSalah =
+                name == 'Syuruk' || name == 'Imsak' || name == 'Sunrise';
             final alertActive = _prayerAlerts[key] ?? true;
 
             return Container(
               margin: const EdgeInsets.only(bottom: 8),
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
               decoration: BoxDecoration(
-                color: isNext
-                    ? const Color(0xFF1565C0).withValues(alpha: 0.4)
-                    : const Color(0xFF0F1A2E),
+                color: isNext ? AppTheme.cardBgSelected : AppTheme.pillBg,
                 borderRadius: BorderRadius.circular(12),
                 border: isNext
-                    ? Border.all(color: const Color(0xFF64B5F6))
-                    : null,
+                    ? Border.all(color: const Color(0xFF3B4860), width: 1.2)
+                    : Border.all(color: AppTheme.cardBorder, width: 0.5),
               ),
               child: Row(
                 children: [
-                  Text(prayer['icon']!, style: const TextStyle(fontSize: 18)),
+                  Text(prayer['icon']!, style: const TextStyle(fontSize: 17)),
                   const SizedBox(width: 10),
                   Text(
                     name,
-                    style: GoogleFonts.poppins(
-                      color: isNext ? Colors.white : Colors.white70,
+                    style: TextStyle(
+                      color: isNext ? AppTheme.textPrimary : AppTheme.textSecondary,
                       fontWeight: isNext ? FontWeight.w600 : FontWeight.normal,
                       fontSize: 14,
                     ),
@@ -350,30 +359,31 @@ class _PrayerCardState extends State<PrayerCard> {
                         vertical: 2,
                       ),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF1565C0),
-                        borderRadius: BorderRadius.circular(10),
+                        color: AppTheme.accentBlue.withValues(alpha: 0.3),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(
+                            color: AppTheme.accentBlue.withValues(alpha: 0.6)),
                       ),
-                      child: Text(
+                      child: const Text(
                         'Next',
-                        style: GoogleFonts.poppins(
-                          color: Colors.white,
+                        style: TextStyle(
+                          color: AppTheme.textPrimary,
                           fontSize: 10,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ),
                   const Spacer(),
                   Text(
                     prayer['time']!,
-                    style: GoogleFonts.orbitron(
-                      color: isNext
-                          ? const Color(0xFF64B5F6)
-                          : Colors.white54,
-                      fontSize: 15,
-                      fontWeight: isNext ? FontWeight.bold : FontWeight.normal,
+                    style: GoogleFonts.inter(
+                      color: isNext ? AppTheme.accentGold : AppTheme.textPrimary,
+                      fontSize: 14,
+                      fontWeight: isNext ? FontWeight.w700 : FontWeight.w500,
                     ),
                   ),
                   if (!isNonSalah) ...[
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 10),
                     IconButton(
                       visualDensity: VisualDensity.compact,
                       padding: EdgeInsets.zero,
@@ -384,8 +394,8 @@ class _PrayerCardState extends State<PrayerCard> {
                             : Icons.notifications_off_outlined,
                         size: 18,
                         color: alertActive
-                            ? const Color(0xFFFFD54F)
-                            : Colors.white24,
+                            ? AppTheme.accentGold
+                            : AppTheme.textMuted,
                       ),
                       onPressed: () => _toggleAlert(key),
                     ),
@@ -395,36 +405,36 @@ class _PrayerCardState extends State<PrayerCard> {
             );
           }),
 
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
 
           // Adzan Sound test bar
           Container(
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             decoration: BoxDecoration(
-              color: const Color(0xFF0F1A2E),
+              color: AppTheme.pillBg,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: Colors.white12),
+              border: Border.all(color: AppTheme.cardBorderLight),
             ),
             child: Row(
               children: [
-                const Icon(Icons.volume_up, color: Color(0xFFFFD54F), size: 20),
-                const SizedBox(width: 8),
+                const Icon(Icons.volume_up, color: AppTheme.accentGold, size: 18),
+                const SizedBox(width: 10),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
+                      const Text(
                         'Adzan by Mishary Al-Afasy',
-                        style: GoogleFonts.poppins(
-                          color: Colors.white,
+                        style: TextStyle(
+                          color: AppTheme.textPrimary,
                           fontSize: 12,
                           fontWeight: FontWeight.w500,
                         ),
                       ),
                       Text(
                         _isPlaying ? 'Playing Adzan...' : 'Tap to test sound & alert',
-                        style: GoogleFonts.poppins(
-                          color: Colors.white38,
+                        style: const TextStyle(
+                          color: AppTheme.textSecondary,
                           fontSize: 10,
                         ),
                       ),
@@ -442,12 +452,12 @@ class _PrayerCardState extends State<PrayerCard> {
                   icon: Icon(
                     _isPlaying ? Icons.stop : Icons.play_arrow,
                     size: 16,
-                    color: const Color(0xFFFFD54F),
+                    color: AppTheme.accentGold,
                   ),
                   label: Text(
                     _isPlaying ? 'Stop' : 'Play',
-                    style: GoogleFonts.poppins(
-                      color: const Color(0xFFFFD54F),
+                    style: const TextStyle(
+                      color: AppTheme.accentGold,
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
                     ),
@@ -456,17 +466,20 @@ class _PrayerCardState extends State<PrayerCard> {
                 IconButton(
                   tooltip: 'Send Test Notification',
                   icon: const Icon(Icons.notifications_active,
-                      color: Color(0xFF64B5F6), size: 18),
+                      color: AppTheme.accentBlue, size: 18),
                   onPressed: () async {
                     await _notificationService.requestPermissions();
                     await _notificationService.showTestNotification(
-                      title: 'Prayer Alert: ${widget.prayerTimes.nextPrayer ?? 'Prayer'}',
-                      body: 'Allahu Akbar — It is time for prayer. Adzan alert working properly!',
+                      title:
+                          'Prayer Alert: ${widget.prayerTimes.nextPrayer ?? 'Prayer'}',
+                      body:
+                          'Allahu Akbar — It is time for prayer. Adzan alert working properly!',
                     );
                     if (context.mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(
-                          content: Text('Test Adzan notification sent! Check your notification bar.'),
+                          content: Text(
+                              'Test Adzan notification sent! Check your notification bar.'),
                           duration: Duration(seconds: 2),
                         ),
                       );

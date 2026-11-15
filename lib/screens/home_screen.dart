@@ -1,9 +1,9 @@
 // lib/screens/home_screen.dart
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'dart:async';
 
+import '../config/app_theme.dart';
 import '../services/location_service.dart';
 import '../services/weather_service.dart';
 import '../services/prayer_service.dart';
@@ -89,11 +89,12 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0F1A2E),
+      backgroundColor: AppTheme.bgPrimary,
       body: SafeArea(
         child: RefreshIndicator(
           onRefresh: () => _loadData(forceRefresh: true),
-          color: const Color(0xFF64B5F6),
+          color: AppTheme.accentBlue,
+          backgroundColor: AppTheme.bgSecondary,
           child: CustomScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
             slivers: [
@@ -102,7 +103,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 const SliverFillRemaining(
                   hasScrollBody: false,
                   child: Center(
-                    child: CircularProgressIndicator(color: Color(0xFF64B5F6)),
+                    child: CircularProgressIndicator(color: AppTheme.accentBlue),
                   ),
                 )
               else if (_error != null)
@@ -113,19 +114,19 @@ class _HomeScreenState extends State<HomeScreen> {
               else
                 SliverList(
                   delegate: SliverChildListDelegate([
+                    if (_weather != null) WeatherCard(weather: _weather!),
                     DigitalClockCard(
                       cityName: _weather?.city,
                       countryName: _weather?.country,
                       locationAccuracy: _locationAccuracy,
                     ),
-                    if (_weather != null) WeatherCard(weather: _weather!),
-                    if (_airQuality != null)
-                      AirQualityCard(airQuality: _airQuality!),
                     if (_prayerTimes != null)
                       PrayerCard(
                         prayerTimes: _prayerTimes!,
                         onRefresh: _loadData,
                       ),
+                    if (_airQuality != null)
+                      AirQualityCard(airQuality: _airQuality!),
                     if (_weather != null && _airQuality != null)
                       AdviceSection(
                         advices: AdviceService.getAdvices(_weather!, _airQuality!),
@@ -142,18 +143,21 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _buildAppBar() {
     return SliverAppBar(
-      backgroundColor: const Color(0xFF0F1A2E),
+      backgroundColor: AppTheme.bgPrimary,
       floating: true,
-      title: Text(
+      elevation: 0,
+      title: const Text(
         'Prayer & Weather',
-        style: GoogleFonts.poppins(
-          color: Colors.white,
-          fontWeight: FontWeight.w600,
+        style: TextStyle(
+          color: AppTheme.textPrimary,
+          fontWeight: FontWeight.w700,
+          fontSize: 18,
+          letterSpacing: -0.2,
         ),
       ),
       actions: [
         IconButton(
-          icon: const Icon(Icons.refresh, color: Colors.white70),
+          icon: const Icon(Icons.refresh, color: AppTheme.textSecondary),
           onPressed: () => _loadData(forceRefresh: true),
         ),
       ],
@@ -167,21 +171,24 @@ class _HomeScreenState extends State<HomeScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.location_off, size: 64, color: Colors.red),
+            const Icon(Icons.location_off, size: 56, color: Colors.redAccent),
             const SizedBox(height: 16),
             Text(
               _error!,
               textAlign: TextAlign.center,
-              style: GoogleFonts.poppins(color: Colors.white70, fontSize: 15),
+              style: const TextStyle(color: AppTheme.textSecondary, fontSize: 14),
             ),
             const SizedBox(height: 24),
             ElevatedButton.icon(
               onPressed: _loadData,
-              icon: const Icon(Icons.refresh),
+              icon: const Icon(Icons.refresh, size: 18),
               label: const Text('Try Again'),
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF1565C0),
+                backgroundColor: AppTheme.accentBlue,
                 foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
               ),
             ),
           ],

@@ -1,6 +1,6 @@
 // lib/widgets/air_quality_card.dart
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import '../config/app_theme.dart';
 import '../models/air_quality_model.dart';
 
 class AirQualityCard extends StatelessWidget {
@@ -9,12 +9,18 @@ class AirQualityCard extends StatelessWidget {
 
   Color get _aqiColor {
     switch (airQuality.aqi) {
-      case 1: return const Color(0xFF4CAF50);
-      case 2: return const Color(0xFF8BC34A);
-      case 3: return const Color(0xFFFFC107);
-      case 4: return const Color(0xFFFF5722);
-      case 5: return const Color(0xFFF44336);
-      default: return Colors.grey;
+      case 1:
+        return const Color(0xFF4CAF50);
+      case 2:
+        return const Color(0xFF8BC34A);
+      case 3:
+        return const Color(0xFFFFC107);
+      case 4:
+        return const Color(0xFFFF9800);
+      case 5:
+        return const Color(0xFFF44336);
+      default:
+        return Colors.grey;
     }
   }
 
@@ -22,49 +28,50 @@ class AirQualityCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: const Color(0xFF1A2744),
-        borderRadius: BorderRadius.circular(20),
+        color: AppTheme.bgSecondary,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppTheme.cardBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const Icon(Icons.air, color: Colors.white70),
+              const Icon(Icons.air, color: AppTheme.textSecondary, size: 20),
               const SizedBox(width: 8),
-              Text(
+              const Text(
                 'Air Quality',
-                style: GoogleFonts.poppins(
-                  color: Colors.white,
+                style: TextStyle(
+                  color: AppTheme.textPrimary,
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
                 ),
               ),
               const Spacer(),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
-                  color: _aqiColor.withValues(alpha: 0.2),
+                  color: _aqiColor.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: _aqiColor),
+                  border: Border.all(color: _aqiColor.withValues(alpha: 0.5)),
                 ),
                 child: Text(
                   '${airQuality.aqiEmoji} ${airQuality.aqiLabel}',
-                  style: GoogleFonts.poppins(
+                  style: TextStyle(
                     color: _aqiColor,
                     fontWeight: FontWeight.w600,
-                    fontSize: 13,
+                    fontSize: 12,
                   ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
           Wrap(
-            spacing: 12,
-            runSpacing: 12,
+            spacing: 8,
+            runSpacing: 8,
             children: [
               _pollutant('PM2.5', '${airQuality.pm2_5.toStringAsFixed(1)} µg/m³'),
               _pollutant('PM10', '${airQuality.pm10.toStringAsFixed(1)} µg/m³'),
@@ -83,21 +90,28 @@ class AirQualityCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: const Color(0xFF0F1A2E),
+        color: AppTheme.pillBg,
         borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: AppTheme.cardBorderLight),
       ),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             name,
-            style: GoogleFonts.poppins(color: Colors.white54, fontSize: 11),
+            style: const TextStyle(
+              color: AppTheme.textMuted,
+              fontSize: 11,
+              fontWeight: FontWeight.w500,
+            ),
           ),
+          const SizedBox(height: 2),
           Text(
             value,
-            style: GoogleFonts.poppins(
-              color: Colors.white,
+            style: const TextStyle(
+              color: AppTheme.textPrimary,
               fontWeight: FontWeight.w600,
-              fontSize: 13,
+              fontSize: 12,
             ),
           ),
         ],
