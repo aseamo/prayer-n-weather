@@ -1,99 +1,70 @@
-# 🕌 Prayer & Weather App
+# Prayer & Weather 🌤️🕌
 
-A Flutter mobile app that uses your phone's GPS to show **real-time weather**, **Islamic prayer times**, **air quality**, **world clock**, and **health & weather advice** — all in one place.
-
-> Built with Flutter · OpenWeatherMap API · Aladhan API
+A sleek, modern Flutter mobile app combining real-time GPS weather forecasting with accurate Islamic prayer times, Adzan audio notifications, Qibla compass, air quality metrics, and a world clock.
 
 ---
 
-## 📱 Features
+## ✨ Features
 
-| Feature | Description |
-|---|---|
-| 📍 **Auto Location** | Detects your current GPS location |
-| 🌤️ **Weather** | Temperature, feels like, humidity, wind speed |
-| 🕌 **Prayer Times** | Fajr, Sunrise, Dhuhr, Asr, Maghrib, Isha with Hijri date |
-| 🔔 **Next Prayer** | Highlights the upcoming prayer automatically |
-| 💨 **Air Quality** | AQI index + PM2.5, PM10, O₃, NO₂, SO₂, CO readings |
-| 🌍 **World Clock** | Pin multiple cities and see their live local times |
-| 💡 **Smart Advice** | Health & weather advice based on current conditions |
-| 🌙 **Dark Theme** | Beautiful dark navy UI |
-
----
-
-## 🚀 Getting Started
-
-### Prerequisites
-
-- [Flutter](https://flutter.dev/docs/get-started/install) SDK (3.0+)
-- An Android or iOS device / emulator
-- A free [OpenWeatherMap API key](https://openweathermap.org/api)
-
-### Setup
-
-1. **Clone the repository**
-   ```bash
-   git clone https://github.com/YOUR_USERNAME/prayer_weather_app.git
-   cd prayer_weather_app
-   ```
-
-2. **Set up your API key**
-   ```bash
-   cp lib/config/secrets.dart.example lib/config/secrets.dart
-   ```
-   Then open `lib/config/secrets.dart` and replace `YOUR_OPENWEATHER_API_KEY_HERE` with your real key.
-
-3. **Install dependencies**
-   ```bash
-   flutter pub get
-   ```
-
-4. **Run the app**
-   ```bash
-   flutter run
-   ```
+* **Weather Dashboard**: Real-time temperature, condition, sunrise/sunset, humidity, precipitation, and wind with instant °C / °F toggle.
+* **Hourly Trend Chart**: Dynamic area chart visualizing 24-hour trends for temperature, precipitation probability, and wind speed.
+* **7-Day Forecast**: Multi-day high/low temperature outlook.
+* **Accurate Prayer Times**: GPS-based calculation supporting JAKIM (Malaysia official 18° standard + Imsak), MUIS (Singapore), Muslim World League, and more.
+* **Adzan Audio & Alerts**: Scheduled prayer notifications with full Adzan recitation by Sheikh Mishary Al-Afasy.
+* **Qibla Direction**: Real-time compass dial pointing toward the Holy Kaaba with distance calculation.
+* **Air Quality Index (AQI)**: Breakdown of PM2.5, PM10, O₃, NO₂, SO₂, and CO levels.
+* **World Clock**: Track multiple time zones with live digital clocks.
+* **Minimalist Dark Theme**: Battery-friendly dark charcoal aesthetic.
 
 ---
 
-## 🔑 API Keys
+## 🚀 Quick Start
 
-This app uses the following free APIs:
-
-| API | Purpose | Key Required |
-|---|---|---|
-| [OpenWeatherMap](https://openweathermap.org/api) | Weather + Air Quality | ✅ Free |
-| [Aladhan](https://aladhan.com/prayer-times-api) | Prayer Times | ❌ No key needed |
-
-> ⚠️ **Never commit your `secrets.dart` file.** It is already listed in `.gitignore`.
-
----
-
-## 📂 Project Structure
-
+### 1. Clone the repository
+```bash
+git clone https://github.com/aseamo/prayer-n-weather.git
+cd prayer-n-weather
 ```
-lib/
-├── config/
-│   └── secrets.dart.example   ← Copy this → secrets.dart
-├── models/                    ← Data models
-├── services/                  ← API & device services
-├── screens/                   ← App screens
-└── widgets/                   ← Reusable UI components
+
+### 2. Configure API Key
+Create a free API key at [OpenWeatherMap](https://openweathermap.org/api), then:
+```bash
+cp lib/config/secrets.dart.example lib/config/secrets.dart
+```
+Open `lib/config/secrets.dart` and paste your key:
+```dart
+class Secrets {
+  static const String openWeatherApiKey = 'YOUR_API_KEY_HERE';
+}
+```
+
+### 3. Run the App
+```bash
+flutter pub get
+flutter run
 ```
 
 ---
 
-## 📸 Screenshots
+## 🛠️ Tech Stack & APIs
 
-_Coming soon_
+* **Framework**: [Flutter](https://flutter.dev) (Dart)
+* **Weather & Air Quality**: [OpenWeatherMap API](https://openweathermap.org/api) (Free tier)
+* **Prayer Calculations**: [Aladhan API](https://aladhan.com/prayer-times-api) (Free, no key required)
+* **Local Storage**: `shared_preferences`
+* **Audio & Alerts**: `audioplayers` & `flutter_local_notifications`
+* **Sensors**: `geolocator`, `geocoding`, and `flutter_compass`
 
 ---
 
-## 🤝 Contributing
+## 🔒 Privacy & Security
 
-Pull requests are welcome! For major changes, please open an issue first.
+* **No User Tracking**: GPS coordinates are processed locally in volatile memory and never stored or uploaded.
+* **Strict Transport Security**: All external API calls enforce HTTPS with cleartext traffic disabled.
+* **No Account Required**: Completely functional offline/locally without logins or analytics trackers.
 
 ---
 
 ## 📄 License
 
-[MIT](LICENSE)
+This project is licensed under the [MIT License](LICENSE) © 2026 aseamo.
