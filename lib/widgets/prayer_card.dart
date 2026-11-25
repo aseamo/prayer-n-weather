@@ -65,6 +65,27 @@ class _PrayerCardState extends State<PrayerCard> {
     await _notificationService.schedulePrayerNotifications(widget.prayerTimes);
   }
 
+  IconData _prayerIcon(String key) {
+    switch (key) {
+      case 'Imsak':
+        return Icons.hourglass_bottom;
+      case 'Fajr':
+        return Icons.dark_mode_outlined;
+      case 'Sunrise':
+        return Icons.wb_twilight;
+      case 'Dhuhr':
+        return Icons.wb_sunny_outlined;
+      case 'Asr':
+        return Icons.wb_cloudy_outlined;
+      case 'Maghrib':
+        return Icons.nights_stay_outlined;
+      case 'Isha':
+        return Icons.bedtime_outlined;
+      default:
+        return Icons.access_time;
+    }
+  }
+
   void _showMethodSelector() async {
     final currentMethodId = await PrayerService.getSavedMethod();
     final currentSchoolId = await PrayerService.getSavedSchool();
@@ -73,7 +94,7 @@ class _PrayerCardState extends State<PrayerCard> {
 
     showModalBottomSheet(
       context: context,
-      backgroundColor: AppTheme.bgSecondary,
+      backgroundColor: AppTheme.sheetBg,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
@@ -257,7 +278,7 @@ class _PrayerCardState extends State<PrayerCard> {
           // Header
           Row(
             children: [
-              const Text('🕌', style: TextStyle(fontSize: 18)),
+              const Icon(Icons.mosque, color: AppTheme.textPrimary, size: 20),
               const SizedBox(width: 8),
               const Text(
                 'Prayer Times',
@@ -336,12 +357,16 @@ class _PrayerCardState extends State<PrayerCard> {
                 color: isNext ? AppTheme.cardBgSelected : AppTheme.pillBg,
                 borderRadius: BorderRadius.circular(12),
                 border: isNext
-                    ? Border.all(color: const Color(0xFF3B4860), width: 1.2)
+                    ? Border.all(color: const Color(0x66FFFFFF), width: 1.2)
                     : Border.all(color: AppTheme.cardBorder, width: 0.5),
               ),
               child: Row(
                 children: [
-                  Text(prayer['icon']!, style: const TextStyle(fontSize: 17)),
+                  Icon(
+                    _prayerIcon(key),
+                    size: 18,
+                    color: isNext ? AppTheme.accentGold : AppTheme.textSecondary,
+                  ),
                   const SizedBox(width: 10),
                   Text(
                     name,

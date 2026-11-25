@@ -105,7 +105,7 @@ class _WorldClockScreenState extends State<WorldClockScreen> {
 
     showModalBottomSheet(
       context: context,
-      backgroundColor: AppTheme.bgSecondary,
+      backgroundColor: AppTheme.sheetBg,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
         side: BorderSide(color: AppTheme.cardBorder),
@@ -126,7 +126,7 @@ class _WorldClockScreenState extends State<WorldClockScreen> {
               ),
               const SizedBox(height: 16),
               DropdownButtonFormField<String>(
-                dropdownColor: AppTheme.bgSecondary,
+                dropdownColor: AppTheme.sheetBg,
                 style: const TextStyle(color: AppTheme.textPrimary),
                 decoration: InputDecoration(
                   labelText: 'Select City',

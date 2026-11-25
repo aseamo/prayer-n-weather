@@ -84,13 +84,13 @@ class PrayerTimesModel {
   }
 
   List<Map<String, String>> get allPrayers => [
-        {'name': 'Imsak', 'time': imsak, 'icon': '⏳', 'key': 'Imsak'},
-        {'name': 'Subuh', 'time': fajr, 'icon': '🌙', 'key': 'Fajr'},
-        {'name': 'Syuruk', 'time': sunrise, 'icon': '🌅', 'key': 'Sunrise'},
-        {'name': 'Zohor', 'time': dhuhr, 'icon': '☀️', 'key': 'Dhuhr'},
-        {'name': 'Asar', 'time': asr, 'icon': '🌤️', 'key': 'Asr'},
-        {'name': 'Maghrib', 'time': maghrib, 'icon': '🌇', 'key': 'Maghrib'},
-        {'name': 'Isyak', 'time': isha, 'icon': '🌃', 'key': 'Isha'},
+        {'name': 'Imsak', 'time': imsak, 'key': 'Imsak'},
+        {'name': 'Subuh', 'time': fajr, 'key': 'Fajr'},
+        {'name': 'Syuruk', 'time': sunrise, 'key': 'Sunrise'},
+        {'name': 'Zohor', 'time': dhuhr, 'key': 'Dhuhr'},
+        {'name': 'Asar', 'time': asr, 'key': 'Asr'},
+        {'name': 'Maghrib', 'time': maghrib, 'key': 'Maghrib'},
+        {'name': 'Isyak', 'time': isha, 'key': 'Isha'},
       ];
 
   String? get nextPrayer {

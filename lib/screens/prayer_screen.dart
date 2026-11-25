@@ -89,7 +89,7 @@ class _PrayerScreenState extends State<PrayerScreen> {
             ),
             if (!_loading && _cityName.isNotEmpty)
               Text(
-                '📍 $_cityName',
+                _cityName,
                 style: const TextStyle(
                   color: AppTheme.textSecondary,
                   fontSize: 11,

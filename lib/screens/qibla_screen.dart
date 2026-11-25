@@ -176,7 +176,7 @@ class _QiblaScreenState extends State<QiblaScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '📍 $_cityName',
+                      _cityName,
                       style: const TextStyle(
                         color: AppTheme.textSecondary,
                         fontSize: 13,
@@ -209,7 +209,7 @@ class _QiblaScreenState extends State<QiblaScreen> {
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     const Text(
-                      '🕋 Distance',
+                      'Distance',
                       style: TextStyle(
                         color: AppTheme.textSecondary,
                         fontSize: 13,
@@ -254,15 +254,16 @@ class _QiblaScreenState extends State<QiblaScreen> {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  isAligned ? '🕋' : '🧭',
-                  style: const TextStyle(fontSize: 18),
+                Icon(
+                  isAligned ? Icons.check_circle : Icons.explore,
+                  size: 18,
+                  color: isAligned ? AppTheme.accentGold : AppTheme.textSecondary,
                 ),
                 const SizedBox(width: 8),
                 Text(
                   isAligned
                       ? 'You are facing the Qibla!'
-                      : 'Rotate phone until needle aligns with 🕋',
+                      : 'Rotate until the Qibla marker points up',
                   style: TextStyle(
                     color: isAligned ? AppTheme.accentGold : AppTheme.textSecondary,
                     fontWeight: isAligned ? FontWeight.w700 : FontWeight.normal,
@@ -311,7 +312,8 @@ class _QiblaScreenState extends State<QiblaScreen> {
                               ),
                             ],
                           ),
-                          child: const Text('🕋', style: TextStyle(fontSize: 20)),
+                          child: const Icon(Icons.mosque,
+                              color: Colors.black87, size: 22),
                         ),
                         Container(
                           width: 3.5,

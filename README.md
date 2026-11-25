@@ -1,10 +1,10 @@
-# Prayer & Weather 🌤️🕌
+# Prayer & Weather
 
 A sleek, modern Flutter mobile app combining real-time GPS weather forecasting with accurate Islamic prayer times, Adzan audio notifications, Qibla compass, air quality metrics, and a world clock.
 
 ---
 
-## ✨ Features
+##  Features
 
 * **Weather Dashboard**: Real-time temperature, condition, sunrise/sunset, humidity, precipitation, and wind with instant °C / °F toggle.
 * **Hourly Trend Chart**: Dynamic area chart visualizing 24-hour trends for temperature, precipitation probability, and wind speed.
@@ -18,7 +18,7 @@ A sleek, modern Flutter mobile app combining real-time GPS weather forecasting w
 
 ---
 
-## 🚀 Quick Start
+##  Quick Start
 
 ### 1. Clone the repository
 ```bash
@@ -46,7 +46,7 @@ flutter run
 
 ---
 
-## 🛠️ Tech Stack & APIs
+##  Tech Stack & APIs
 
 * **Framework**: [Flutter](https://flutter.dev) (Dart)
 * **Weather & Air Quality**: [OpenWeatherMap API](https://openweathermap.org/api) (Free tier)
@@ -57,7 +57,7 @@ flutter run
 
 ---
 
-## 🔒 Privacy & Security
+##  Privacy & Security
 
 * **No User Tracking**: GPS coordinates are processed locally in volatile memory and never stored or uploaded.
 * **Strict Transport Security**: All external API calls enforce HTTPS with cleartext traffic disabled.
@@ -65,6 +65,6 @@ flutter run
 
 ---
 
-## 📄 License
+##  License
 
 This project is licensed under the [MIT License](LICENSE) © 2026 aseamo.

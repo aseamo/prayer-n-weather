@@ -75,9 +75,9 @@ class _DigitalClockCardState extends State<DigitalClockCard> {
                 _currentTime,
                 style: const TextStyle(
                   color: AppTheme.textPrimary,
-                  fontSize: 28,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 2,
+                  fontSize: 32,
+                  fontWeight: FontWeight.w300,
+                  letterSpacing: 1,
                 ),
               ),
               const SizedBox(height: 2),

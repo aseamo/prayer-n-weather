@@ -1,17 +1,23 @@
 // lib/widgets/weather_card.dart
+// Xiaomi (HyperOS) Weather style: big thin temperature hero,
+// hourly curve card, multi-day list with range bars, detail tiles.
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../config/app_theme.dart';
+import '../models/air_quality_model.dart';
 import '../models/weather_model.dart';
-import '../services/weather_service.dart';
+import 'weather_background.dart';
 import 'weather_chart_painter.dart';
+import 'weather_icon.dart';
 
 enum ChartMetric { temperature, precipitation, wind }
 
 class WeatherCard extends StatefulWidget {
   final WeatherModel weather;
+  final AirQualityModel? airQuality;
 
-  const WeatherCard({super.key, required this.weather});
+  const WeatherCard({super.key, required this.weather, this.airQuality});
 
   @override
   State<WeatherCard> createState() => _WeatherCardState();
@@ -20,431 +26,294 @@ class WeatherCard extends StatefulWidget {
 class _WeatherCardState extends State<WeatherCard> {
   bool _isCelsius = true;
   ChartMetric _activeMetric = ChartMetric.temperature;
-  int _selectedDayIndex = 0;
 
-  String _formatTemp(double celsius) {
-    if (_isCelsius) {
-      return '${celsius.round()}°';
-    } else {
-      final fahrenheit = (celsius * 9 / 5) + 32;
-      return '${fahrenheit.round()}°';
-    }
-  }
+  double _convert(double c) => _isCelsius ? c : c * 9 / 5 + 32;
+  String _t(double c) => '${_convert(c).round()}°';
 
-  String _capitalize(String s) {
-    if (s.isEmpty) return s;
-    return s[0].toUpperCase() + s.substring(1);
-  }
+  String _capitalize(String s) =>
+      s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
 
   String _formatTime(int epochSeconds) {
     if (epochSeconds <= 0) return '--:--';
-    final dt = DateTime.fromMillisecondsSinceEpoch(epochSeconds * 1000);
-    return DateFormat('h:mm a').format(dt);
+    return DateFormat('HH:mm')
+        .format(DateTime.fromMillisecondsSinceEpoch(epochSeconds * 1000));
+  }
+
+  Color _aqiColor(int aqi) {
+    switch (aqi) {
+      case 1:
+        return AppTheme.accentGreen;
+      case 2:
+        return const Color(0xFFC6FF00);
+      case 3:
+        return AppTheme.accentGold;
+      case 4:
+        return AppTheme.accentOrange;
+      default:
+        return const Color(0xFFFF5252);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final weather = widget.weather;
-    final now = DateTime.now();
-    final formattedDate = DateFormat('EEEE, MMM d').format(now);
-    final sunriseText = _formatTime(weather.sunrise);
-    final sunsetText = _formatTime(weather.sunset);
-
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final isWide = constraints.maxWidth >= 600;
-
-        return Container(
-          margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Top Header (Location, Condition, Date, Sunrise/Sunset)
-              _buildHeader(
-                weather: weather,
-                formattedDate: formattedDate,
-                sunriseText: sunriseText,
-                sunsetText: sunsetText,
-                isWide: isWide,
-              ),
-
-              const SizedBox(height: 16),
-
-              // Main Section: Weather Stats + Hourly Chart Card
-              if (isWide)
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      flex: 4,
-                      child: _buildLeftStatsBlock(weather),
-                    ),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      flex: 6,
-                      child: _buildChartCard(weather),
-                    ),
-                  ],
-                )
-              else
-                Column(
-                  children: [
-                    _buildLeftStatsBlock(weather),
-                    const SizedBox(height: 16),
-                    _buildChartCard(weather),
-                  ],
-                ),
-
-              const SizedBox(height: 16),
-
-              // 7-Day Forecast Row
-              _buildDailyForecastRow(weather),
-            ],
-          ),
-        );
-      },
+    final w = widget.weather;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _buildHero(w),
+          const SizedBox(height: 24),
+          _buildHourly(w),
+          const SizedBox(height: 12),
+          _buildDaily(w),
+          const SizedBox(height: 12),
+          _buildDetails(w),
+        ],
+      ),
     );
   }
 
-  // 1. Top Header
-  Widget _buildHeader({
-    required WeatherModel weather,
-    required String formattedDate,
-    required String sunriseText,
-    required String sunsetText,
-    required bool isWide,
-  }) {
-    final locationText = weather.country.isNotEmpty
-        ? '${weather.city}, ${weather.country}'
-        : weather.city;
+  // ---------- Hero ----------
+  Widget _buildHero(WeatherModel w) {
+    final location =
+        w.country.isNotEmpty ? '${w.city}, ${w.country}' : w.city;
+    final aq = widget.airQuality;
 
-    final conditionText = '${_capitalize(weather.description)} • $formattedDate';
-    final sunInfoText = 'Sunrise $sunriseText • Sunset $sunsetText';
-
-    if (isWide) {
-      return Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Column(
+          Row(
+            children: [
+              const Icon(Icons.location_on,
+                  color: AppTheme.textPrimary, size: 18),
+              const SizedBox(width: 4),
+              Expanded(
+                child: Text(
+                  location,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: AppTheme.textPrimary,
+                    fontSize: 20,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+              _buildUnitToggle(),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                locationText,
+                '${_convert(w.temperature).round()}',
                 style: const TextStyle(
                   color: AppTheme.textPrimary,
-                  fontSize: 22,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: -0.3,
+                  fontSize: 108,
+                  fontWeight: FontWeight.w200,
+                  height: 1.0,
+                  letterSpacing: -4,
                 ),
               ),
-              const SizedBox(height: 4),
-              Text(
-                conditionText,
-                style: const TextStyle(
-                  color: AppTheme.textSecondary,
-                  fontSize: 13,
+              Padding(
+                padding: const EdgeInsets.only(top: 10, left: 4),
+                child: Text(
+                  _isCelsius ? '°C' : '°F',
+                  style: const TextStyle(
+                    color: AppTheme.textPrimary,
+                    fontSize: 28,
+                    fontWeight: FontWeight.w300,
+                  ),
+                ),
+              ),
+              const Spacer(),
+              Padding(
+                padding: const EdgeInsets.only(top: 16),
+                child: Icon(
+                  weatherIconFor(w.iconCode),
+                  size: 72,
+                  color: weatherIconColor(w.iconCode),
                 ),
               ),
             ],
           ),
+          const SizedBox(height: 8),
           Text(
-            sunInfoText,
+            '${_capitalize(w.description)}   ${_t(w.tempMax)} / ${_t(w.tempMin)}',
             style: const TextStyle(
-              color: AppTheme.textSecondary,
-              fontSize: 13,
+              color: AppTheme.textPrimary,
+              fontSize: 18,
             ),
           ),
-        ],
-      );
-    }
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Expanded(
-              child: Text(
-                locationText,
-                style: const TextStyle(
-                  color: AppTheme.textPrimary,
-                  fontSize: 20,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: -0.3,
-                ),
-                overflow: TextOverflow.ellipsis,
+          const SizedBox(height: 4),
+          Text(
+            'Feels like ${_t(w.feelsLike)}',
+            style: const TextStyle(color: AppTheme.textSecondary, fontSize: 14),
+          ),
+          if (aq != null) ...[
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              decoration: BoxDecoration(
+                color: AppTheme.pillBg,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: AppTheme.cardBorder),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.eco, size: 14, color: _aqiColor(aq.aqi)),
+                  const SizedBox(width: 6),
+                  Text(
+                    'AQI ${aq.aqi}  ${aq.aqiLabel}',
+                    style: const TextStyle(
+                      color: AppTheme.textPrimary,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
-        ),
-        const SizedBox(height: 4),
-        Text(
-          conditionText,
-          style: const TextStyle(
-            color: AppTheme.textSecondary,
-            fontSize: 12,
-          ),
-        ),
-        const SizedBox(height: 2),
-        Text(
-          sunInfoText,
-          style: const TextStyle(
-            color: AppTheme.textSecondary,
-            fontSize: 12,
-          ),
-        ),
-      ],
-    );
-  }
-
-  // 2. Left Stats Block
-  Widget _buildLeftStatsBlock(WeatherModel weather) {
-    final windDisplay = _isCelsius
-        ? '${weather.windSpeedKph.toStringAsFixed(2)} KpH'
-        : '${(weather.windSpeedKph * 0.621371).toStringAsFixed(2)} MpH';
-
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppTheme.bgSecondary,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppTheme.cardBorder),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Icon + Temperature + C/F toggle
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Image.network(
-                WeatherService.getWeatherIconUrl(weather.iconCode),
-                width: 64,
-                height: 64,
-                errorBuilder: (_, _, _) => const Icon(
-                  Icons.cloud,
-                  size: 54,
-                  color: AppTheme.textSecondary,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Text(
-                _formatTemp(weather.temperature),
-                style: const TextStyle(
-                  color: AppTheme.textPrimary,
-                  fontSize: 44,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: -1.0,
-                ),
-              ),
-              const SizedBox(width: 12),
-              // C / F Pill Toggle
-              Container(
-                decoration: BoxDecoration(
-                  color: AppTheme.pillBg,
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: AppTheme.cardBorderLight),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    _buildUnitToggleOption('C', _isCelsius, () {
-                      if (!_isCelsius) setState(() => _isCelsius = true);
-                    }),
-                    _buildUnitToggleOption('F', !_isCelsius, () {
-                      if (_isCelsius) setState(() => _isCelsius = false);
-                    }),
-                  ],
-                ),
-              ),
-            ],
-          ),
-
-          const SizedBox(height: 6),
-
-          // High / Low
-          Text(
-            'High ${_formatTemp(weather.tempMax)}  •  Low ${_formatTemp(weather.tempMin)}',
-            style: const TextStyle(
-              color: AppTheme.textSecondary,
-              fontSize: 13,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-
-          const SizedBox(height: 12),
-          const Divider(color: AppTheme.cardBorder, height: 1),
-          const SizedBox(height: 12),
-
-          // Stat Rows
-          _buildStatRow('Humidity', '${weather.humidity}%'),
-          const SizedBox(height: 8),
-          _buildStatRow('Precipitation', '${weather.precipitationPop.round()}%'),
-          const SizedBox(height: 8),
-          _buildStatRow('Wind', windDisplay),
         ],
       ),
     );
   }
 
-  Widget _buildUnitToggleOption(String label, bool isSelected, VoidCallback onTap) {
-    return GestureDetector(
-      onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-        decoration: BoxDecoration(
-          color: isSelected ? AppTheme.pillActive : Colors.transparent,
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            color: isSelected ? AppTheme.textPrimary : AppTheme.textSecondary,
-            fontSize: 12,
-            fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+  Widget _buildUnitToggle() {
+    Widget option(String label, bool selected, VoidCallback onTap) {
+      return GestureDetector(
+        onTap: onTap,
+        behavior: HitTestBehavior.opaque,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+          decoration: BoxDecoration(
+            color: selected ? AppTheme.pillActive : Colors.transparent,
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              color: selected ? AppTheme.textPrimary : AppTheme.textSecondary,
+              fontSize: 12,
+              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+            ),
           ),
         ),
+      );
+    }
+
+    return Container(
+      decoration: BoxDecoration(
+        color: AppTheme.pillBg,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppTheme.cardBorder),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          option('°C', _isCelsius, () {
+            if (!_isCelsius) setState(() => _isCelsius = true);
+          }),
+          option('°F', !_isCelsius, () {
+            if (_isCelsius) setState(() => _isCelsius = false);
+          }),
+        ],
       ),
     );
   }
 
-  Widget _buildStatRow(String label, String value) {
+  Widget _sectionTitle(IconData icon, String text) {
     return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      mainAxisSize: MainAxisSize.min,
       children: [
+        Icon(icon, size: 14, color: AppTheme.textSecondary),
+        const SizedBox(width: 6),
         Text(
-          label,
+          text,
           style: const TextStyle(
             color: AppTheme.textSecondary,
             fontSize: 13,
-          ),
-        ),
-        Text(
-          value,
-          style: const TextStyle(
-            color: AppTheme.textPrimary,
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
+            fontWeight: FontWeight.w500,
           ),
         ),
       ],
     );
   }
 
-  // 3. Hourly Forecast Chart Card
-  Widget _buildChartCard(WeatherModel weather) {
-    final hourly = weather.hourly;
+  // ---------- Hourly ----------
+  Widget _buildHourly(WeatherModel w) {
+    final hourly = w.hourly.take(8).toList();
+    if (hourly.isEmpty) return const SizedBox.shrink();
 
-    // Build values, topLabels, and bottomLabels based on active metric
-    final List<double> values = [];
-    final List<String> topLabels = [];
-    final List<String> bottomLabels = [];
+    final values = <double>[];
+    final topLabels = <String>[];
+    final bottomLabels = <String>[];
 
-    Color lineColor = AppTheme.chartGoldLine;
-    Color gradientTop = AppTheme.chartGoldGradientTop;
-    Color gradientBottom = AppTheme.chartGoldGradientBottom;
-
-    if (_activeMetric == ChartMetric.precipitation) {
-      lineColor = AppTheme.chartBlueLine;
-      gradientTop = AppTheme.chartBlueGradientTop;
-      gradientBottom = AppTheme.chartBlueGradientBottom;
-    } else if (_activeMetric == ChartMetric.wind) {
-      lineColor = AppTheme.chartTealLine;
-      gradientTop = AppTheme.chartTealGradientTop;
-      gradientBottom = AppTheme.chartTealGradientBottom;
-    }
-
-    if (hourly.isEmpty) {
-      // Fallback synthetic data if hourly is empty
-      final nowHour = DateTime.now().hour;
-      for (int i = 0; i < 8; i++) {
-        final h = (nowHour + i * 3) % 24;
-        final timeLabel = i == 0 ? 'Now' : DateFormat('h a').format(DateTime(2026, 1, 1, h));
-        bottomLabels.add(timeLabel);
-
-        if (_activeMetric == ChartMetric.temperature) {
-          final t = weather.temperature - (i % 3);
-          values.add(t);
-          topLabels.add(_formatTemp(t));
-        } else if (_activeMetric == ChartMetric.precipitation) {
-          final p = weather.precipitationPop;
+    for (int i = 0; i < hourly.length; i++) {
+      final h = hourly[i];
+      bottomLabels.add(i == 0 ? 'Now' : DateFormat('HH:mm').format(h.time));
+      switch (_activeMetric) {
+        case ChartMetric.temperature:
+          values.add(_convert(h.temp));
+          topLabels.add(_t(h.temp));
+          break;
+        case ChartMetric.precipitation:
+          final p = h.pop * 100;
           values.add(p);
           topLabels.add('${p.round()}%');
-        } else {
-          final w = weather.windSpeedKph;
-          values.add(w);
-          topLabels.add(w.toStringAsFixed(1));
-        }
-      }
-    } else {
-      for (int i = 0; i < hourly.length && i < 8; i++) {
-        final item = hourly[i];
-        final timeLabel = i == 0 ? 'Now' : DateFormat('h a').format(item.time);
-        bottomLabels.add(timeLabel);
-
-        if (_activeMetric == ChartMetric.temperature) {
-          final t = _isCelsius ? item.temp : (item.temp * 9 / 5) + 32;
-          values.add(t);
-          topLabels.add(_formatTemp(item.temp));
-        } else if (_activeMetric == ChartMetric.precipitation) {
-          final p = (item.pop * 100);
-          values.add(p);
-          topLabels.add('${p.round()}%');
-        } else {
-          final w = _isCelsius ? item.windSpeedKph : item.windSpeedKph * 0.621371;
-          values.add(w);
-          topLabels.add(w.toStringAsFixed(1));
-        }
+          break;
+        case ChartMetric.wind:
+          final v = _isCelsius ? h.windSpeedKph : h.windSpeedKph * 0.621371;
+          values.add(v);
+          topLabels.add(v.toStringAsFixed(0));
+          break;
       }
     }
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      decoration: BoxDecoration(
-        color: AppTheme.bgSecondary,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppTheme.cardBorder),
-      ),
+    return GlassCard(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Tab Switcher
           Row(
             children: [
-              _buildChartTab(
-                'Temperature',
-                ChartMetric.temperature,
-              ),
-              const SizedBox(width: 8),
-              _buildChartTab(
-                'Precipitation',
-                ChartMetric.precipitation,
-              ),
-              const SizedBox(width: 8),
-              _buildChartTab(
-                'Wind',
-                ChartMetric.wind,
-              ),
+              _sectionTitle(Icons.schedule, 'Hourly forecast'),
+              const Spacer(),
+              _metricTab('Temp', ChartMetric.temperature),
+              _metricTab('Rain', ChartMetric.precipitation),
+              _metricTab('Wind', ChartMetric.wind),
             ],
           ),
-
-          const SizedBox(height: 8),
-
-          // Custom Area Chart
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              for (final h in hourly)
+                Expanded(
+                  child: Icon(
+                    weatherIconFor(h.iconCode),
+                    size: 22,
+                    color: weatherIconColor(h.iconCode),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 4),
           SizedBox(
-            height: 140,
+            height: 120,
             width: double.infinity,
             child: CustomPaint(
               painter: HourlyChartPainter(
                 values: values,
                 topLabels: topLabels,
                 bottomLabels: bottomLabels,
-                lineColor: lineColor,
-                gradientTop: gradientTop,
-                gradientBottom: gradientBottom,
+                lineColor: Colors.white,
+                gradientTop: const Color(0x4DFFFFFF),
+                gradientBottom: const Color(0x00FFFFFF),
               ),
             ),
           ),
@@ -453,102 +322,217 @@ class _WeatherCardState extends State<WeatherCard> {
     );
   }
 
-  Widget _buildChartTab(String label, ChartMetric metric) {
-    final isSelected = _activeMetric == metric;
-
+  Widget _metricTab(String label, ChartMetric metric) {
+    final selected = _activeMetric == metric;
     return GestureDetector(
       onTap: () {
-        if (_activeMetric != metric) {
-          setState(() => _activeMetric = metric);
-        }
+        if (!selected) setState(() => _activeMetric = metric);
       },
       behavior: HitTestBehavior.opaque,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        margin: const EdgeInsets.only(left: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
         decoration: BoxDecoration(
-          color: isSelected ? AppTheme.pillActive : Colors.transparent,
-          borderRadius: BorderRadius.circular(8),
+          color: selected ? AppTheme.pillActive : Colors.transparent,
+          borderRadius: BorderRadius.circular(12),
         ),
         child: Text(
           label,
           style: TextStyle(
-            color: isSelected ? AppTheme.textPrimary : AppTheme.textSecondary,
+            color: selected ? AppTheme.textPrimary : AppTheme.textSecondary,
             fontSize: 12,
-            fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+            fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
           ),
         ),
       ),
     );
   }
 
-  // 4. 7-Day Daily Forecast Row
-  Widget _buildDailyForecastRow(WeatherModel weather) {
-    final daily = weather.daily;
+  // ---------- Daily ----------
+  Widget _buildDaily(WeatherModel w) {
+    final daily = w.daily;
     if (daily.isEmpty) return const SizedBox.shrink();
 
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      physics: const BouncingScrollPhysics(),
-      child: Row(
-        children: List.generate(daily.length, (index) {
-          final item = daily[index];
-          final isSelected = index == _selectedDayIndex;
+    final lo = daily.map((d) => d.tempMin).reduce(math.min);
+    final hi = daily.map((d) => d.tempMax).reduce(math.max);
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
 
-          return GestureDetector(
-            onTap: () {
-              setState(() => _selectedDayIndex = index);
-            },
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
-              margin: EdgeInsets.only(
-                right: index == daily.length - 1 ? 0 : 8,
-              ),
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-              decoration: BoxDecoration(
-                color: isSelected ? AppTheme.cardBgSelected : AppTheme.bgSecondary,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(
-                  color: isSelected ? const Color(0xFF3B4860) : AppTheme.cardBorder,
-                  width: isSelected ? 1.5 : 1.0,
-                ),
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
+    return GlassCard(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _sectionTitle(Icons.calendar_today, '${daily.length}-day forecast'),
+          const SizedBox(height: 6),
+          for (final d in daily)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              child: Row(
                 children: [
-                  Text(
-                    item.dayName,
-                    style: TextStyle(
-                      color: isSelected ? AppTheme.textPrimary : AppTheme.textSecondary,
-                      fontSize: 13,
-                      fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                  SizedBox(
+                    width: 84,
+                    child: Text(
+                      _dayLabel(d.date, today),
+                      style: const TextStyle(
+                        color: AppTheme.textPrimary,
+                        fontSize: 15,
+                      ),
                     ),
                   ),
-                  const SizedBox(height: 6),
-                  Image.network(
-                    WeatherService.getWeatherIconUrl(item.iconCode),
-                    width: 38,
-                    height: 38,
-                    errorBuilder: (_, _, _) => const Icon(
-                      Icons.cloud,
-                      size: 32,
-                      color: AppTheme.textSecondary,
+                  Icon(
+                    weatherIconFor(d.iconCode),
+                    size: 20,
+                    color: weatherIconColor(d.iconCode),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      d.condition,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: AppTheme.textSecondary,
+                        fontSize: 14,
+                      ),
                     ),
                   ),
-                  const SizedBox(height: 6),
-                  Text(
-                    '${_formatTemp(item.tempMax)} ${_formatTemp(item.tempMin)}',
-                    style: const TextStyle(
-                      color: AppTheme.textPrimary,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
+                  SizedBox(
+                    width: 34,
+                    child: Text(
+                      _t(d.tempMin),
+                      textAlign: TextAlign.right,
+                      style: const TextStyle(
+                        color: AppTheme.textSecondary,
+                        fontSize: 15,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  _rangeBar(d, lo, hi),
+                  const SizedBox(width: 8),
+                  SizedBox(
+                    width: 34,
+                    child: Text(
+                      _t(d.tempMax),
+                      style: const TextStyle(
+                        color: AppTheme.textPrimary,
+                        fontSize: 15,
+                      ),
                     ),
                   ),
                 ],
               ),
             ),
-          );
-        }),
+        ],
       ),
+    );
+  }
+
+  String _dayLabel(DateTime date, DateTime today) {
+    final diff = DateTime(date.year, date.month, date.day)
+        .difference(today)
+        .inDays;
+    if (diff == 0) return 'Today';
+    if (diff == 1) return 'Tomorrow';
+    return DateFormat('EEE d/M').format(date);
+  }
+
+  Widget _rangeBar(DailyForecast d, double lo, double hi) {
+    const width = 56.0;
+    final span = (hi - lo).abs() < 0.01 ? 1.0 : hi - lo;
+    final left = ((d.tempMin - lo) / span * width).clamp(0.0, width - 4);
+    final right = ((d.tempMax - lo) / span * width).clamp(0.0, width);
+    final barWidth = (right - left).clamp(4.0, width - left);
+
+    return SizedBox(
+      width: width,
+      height: 4,
+      child: Stack(
+        children: [
+          Container(
+            decoration: BoxDecoration(
+              color: const Color(0x33FFFFFF),
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
+          Positioned(
+            left: left,
+            width: barWidth,
+            top: 0,
+            bottom: 0,
+            child: Container(
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [Color(0xFF8FD3FF), Color(0xFFFFD54F)],
+                ),
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ---------- Detail tiles ----------
+  Widget _buildDetails(WeatherModel w) {
+    final wind = _isCelsius
+        ? '${w.windSpeedKph.toStringAsFixed(1)} km/h'
+        : '${(w.windSpeedKph * 0.621371).toStringAsFixed(1)} mph';
+
+    final items = <(IconData, String, String)>[
+      (Icons.thermostat, 'Feels like', _t(w.feelsLike)),
+      (Icons.water_drop_outlined, 'Humidity', '${w.humidity}%'),
+      (Icons.air, 'Wind', wind),
+      (Icons.umbrella_outlined, 'Chance of rain', '${w.precipitationPop.round()}%'),
+      (Icons.wb_twilight, 'Sunrise', _formatTime(w.sunrise)),
+      (Icons.nights_stay_outlined, 'Sunset', _formatTime(w.sunset)),
+    ];
+
+    return GridView.count(
+      crossAxisCount: 2,
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      padding: EdgeInsets.zero,
+      mainAxisSpacing: 12,
+      crossAxisSpacing: 12,
+      childAspectRatio: 1.7,
+      children: [
+        for (final item in items)
+          GlassCard(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Row(
+                  children: [
+                    Icon(item.$1, size: 16, color: AppTheme.textSecondary),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        item.$2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: AppTheme.textSecondary,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                Text(
+                  item.$3,
+                  style: const TextStyle(
+                    color: AppTheme.textPrimary,
+                    fontSize: 22,
+                    fontWeight: FontWeight.w400,
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
     );
   }
 }

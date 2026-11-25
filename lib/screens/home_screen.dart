@@ -71,6 +71,8 @@ class _HomeScreenState extends State<HomeScreen> {
         _airQuality = results[1] as AirQualityModel;
         _loading = false;
       });
+      // Drive the shared sky gradient for every tab
+      AppTheme.condition.value = (results[0] as WeatherModel).iconCode;
 
       // Prompt for notifications on launch and schedule daily Adzan alerts
       await NotificationService().requestPermissions();
@@ -130,7 +132,8 @@ class _HomeScreenState extends State<HomeScreen> {
                       countryName: _weather?.country,
                       locationAccuracy: _locationAccuracy,
                     ),
-                    if (_weather != null) WeatherCard(weather: _weather!),
+                    if (_weather != null)
+                      WeatherCard(weather: _weather!, airQuality: _airQuality),
                     if (_airQuality != null)
                       AirQualityCard(airQuality: _airQuality!),
                     if (_weather != null && _airQuality != null)
@@ -151,7 +154,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _buildAppBar() {
     return SliverAppBar(
       backgroundColor: AppTheme.bgPrimary,
-      floating: true,
+      floating: false,
       elevation: 0,
       title: const Text(
         'Weather & Air Quality',
