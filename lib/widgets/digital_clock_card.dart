@@ -4,8 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../config/app_theme.dart';
 
-/// An isolated digital clock widget that updates every second without
-/// causing the parent screen or surrounding cards to rebuild.
+/// Box-less centred live clock:
+///   [ HH:mm:ss ]  [ • ±18m ]
+///        Wednesday
+///     25 November 2026
+/// Updates once per second in isolation so the parent doesn't rebuild.
 class DigitalClockCard extends StatefulWidget {
   final String? cityName;
   final String? countryName;
@@ -23,17 +26,19 @@ class DigitalClockCard extends StatefulWidget {
 }
 
 class _DigitalClockCardState extends State<DigitalClockCard> {
-  String _currentTime = '';
-  String _currentDate = '';
+  static final DateFormat _timeFmt = DateFormat('HH:mm:ss');
+  static final DateFormat _dayFmt = DateFormat('EEEE');
+  static final DateFormat _dateFmt = DateFormat('d MMMM yyyy');
+
+  DateTime _now = DateTime.now();
   Timer? _timer;
 
   @override
   void initState() {
     super.initState();
-    final now = DateTime.now();
-    _currentTime = DateFormat('HH:mm:ss').format(now);
-    _currentDate = DateFormat('EEEE, d MMMM yyyy').format(now);
-    _timer = Timer.periodic(const Duration(seconds: 1), (_) => _updateTime());
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() => _now = DateTime.now());
+    });
   }
 
   @override
@@ -42,89 +47,73 @@ class _DigitalClockCardState extends State<DigitalClockCard> {
     super.dispose();
   }
 
-  void _updateTime() {
-    final now = DateTime.now();
-    final newTime = DateFormat('HH:mm:ss').format(now);
-    final newDate = DateFormat('EEEE, d MMMM yyyy').format(now);
-
-    if (mounted && (_currentTime != newTime || _currentDate != newDate)) {
-      setState(() {
-        _currentTime = newTime;
-        _currentDate = newDate;
-      });
-    }
+  Color _accuracyColor(double acc) {
+    if (acc <= 20) return AppTheme.accentGreen;
+    if (acc <= 100) return AppTheme.accentGold;
+    return Colors.redAccent;
   }
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-      decoration: BoxDecoration(
-        color: AppTheme.bgSecondary,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppTheme.cardBorder),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    final acc = widget.locationAccuracy;
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Text(
-                _currentTime,
+                _timeFmt.format(_now),
                 style: const TextStyle(
                   color: AppTheme.textPrimary,
-                  fontSize: 32,
-                  fontWeight: FontWeight.w300,
-                  letterSpacing: 1,
+                  fontSize: 56,
+                  fontWeight: FontWeight.w200,
+                  height: 1.0,
+                  fontFeatures: [FontFeature.tabularFigures()],
                 ),
               ),
-              const SizedBox(height: 2),
-              Text(
-                _currentDate,
-                style: const TextStyle(
-                  color: AppTheme.textSecondary,
-                  fontSize: 12,
+              if (acc != null) ...[
+                const SizedBox(width: 10),
+                Container(
+                  width: 6,
+                  height: 6,
+                  decoration: BoxDecoration(
+                    color: _accuracyColor(acc),
+                    shape: BoxShape.circle,
+                  ),
                 ),
-              ),
+                const SizedBox(width: 4),
+                Text(
+                  '±${acc.round()}m',
+                  style: const TextStyle(
+                    color: AppTheme.textSecondary,
+                    fontSize: 12,
+                  ),
+                ),
+              ],
             ],
           ),
-          if (widget.locationAccuracy != null)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              decoration: BoxDecoration(
-                color: AppTheme.pillBg,
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: AppTheme.cardBorderLight),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    width: 7,
-                    height: 7,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: widget.locationAccuracy! <= 20
-                          ? AppTheme.accentGreen
-                          : widget.locationAccuracy! <= 100
-                              ? AppTheme.accentGold
-                              : Colors.redAccent,
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  Text(
-                    'GPS ±${widget.locationAccuracy!.round()}m',
-                    style: const TextStyle(
-                      color: AppTheme.textSecondary,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ],
-              ),
+          const SizedBox(height: 10),
+          Text(
+            _dayFmt.format(_now),
+            style: const TextStyle(
+              color: AppTheme.textPrimary,
+              fontSize: 24,
+              fontWeight: FontWeight.w400,
             ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            _dateFmt.format(_now),
+            style: const TextStyle(
+              color: AppTheme.textSecondary,
+              fontSize: 18,
+            ),
+          ),
         ],
       ),
     );

@@ -8,6 +8,7 @@ import '../models/prayer_model.dart';
 import '../services/location_service.dart';
 import '../services/notification_service.dart';
 import '../services/prayer_service.dart';
+import '../widgets/digital_clock_card.dart';
 import '../widgets/prayer_card.dart';
 
 class PrayerScreen extends StatefulWidget {
@@ -20,6 +21,7 @@ class PrayerScreen extends StatefulWidget {
 class _PrayerScreenState extends State<PrayerScreen> {
   PrayerTimesModel? _prayerTimes;
   String _cityName = 'Detecting location...';
+  double? _locationAccuracy; // metres
   bool _loading = true;
   String? _error;
 
@@ -54,6 +56,7 @@ class _PrayerScreenState extends State<PrayerScreen> {
       setState(() {
         _prayerTimes = prayerTimes;
         _cityName = locationDetails.cityName;
+        _locationAccuracy = position.accuracy;
         _loading = false;
       });
 
@@ -150,6 +153,7 @@ class _PrayerScreenState extends State<PrayerScreen> {
                       physics: const AlwaysScrollableScrollPhysics(),
                       child: Column(
                         children: [
+                          DigitalClockCard(locationAccuracy: _locationAccuracy),
                           if (_prayerTimes != null)
                             PrayerCard(
                               prayerTimes: _prayerTimes!,

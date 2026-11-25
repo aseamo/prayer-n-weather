@@ -15,7 +15,6 @@ import '../models/prayer_model.dart';
 import '../widgets/weather_card.dart';
 import '../widgets/air_quality_card.dart';
 import '../widgets/advice_card.dart';
-import '../widgets/digital_clock_card.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -29,7 +28,6 @@ class _HomeScreenState extends State<HomeScreen> {
   AirQualityModel? _airQuality;
   bool _loading = true;
   String? _error;
-  double? _locationAccuracy; // metres
 
   @override
   void initState() {
@@ -47,7 +45,6 @@ class _HomeScreenState extends State<HomeScreen> {
       final lat = position.latitude;
       final lon = position.longitude;
 
-      setState(() => _locationAccuracy = position.accuracy);
 
       final locationDetails =
           await LocationService.getLocationDetails(lat, lon);
@@ -126,12 +123,6 @@ class _HomeScreenState extends State<HomeScreen> {
               else
                 SliverList(
                   delegate: SliverChildListDelegate([
-                    // Live Location Clock placed prominently above weather
-                    DigitalClockCard(
-                      cityName: _weather?.city,
-                      countryName: _weather?.country,
-                      locationAccuracy: _locationAccuracy,
-                    ),
                     if (_weather != null)
                       WeatherCard(weather: _weather!, airQuality: _airQuality),
                     if (_airQuality != null)
