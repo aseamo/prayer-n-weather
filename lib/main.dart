@@ -65,6 +65,18 @@ class MyApp extends StatelessWidget {
   }
 }
 
+class _NavItem {
+  final String label;
+  final IconData icon;
+  final IconData activeIcon;
+
+  const _NavItem({
+    required this.label,
+    required this.icon,
+    required this.activeIcon,
+  });
+}
+
 class MainNavigation extends StatefulWidget {
   const MainNavigation({super.key});
 
@@ -74,6 +86,9 @@ class MainNavigation extends StatefulWidget {
 
 class _MainNavigationState extends State<MainNavigation> {
   int _selectedIndex = 0;
+  bool _isTapAnimating = false;
+  late final PageController _pageController =
+      PageController(initialPage: _selectedIndex);
 
   final List<Widget> _screens = const [
     HomeScreen(),
@@ -82,14 +97,75 @@ class _MainNavigationState extends State<MainNavigation> {
     WorldClockScreen(),
   ];
 
+  static const List<_NavItem> _navItems = [
+    _NavItem(
+      label: 'Weather',
+      icon: Icons.wb_sunny_outlined,
+      activeIcon: Icons.wb_sunny,
+    ),
+    _NavItem(
+      label: 'Prayer',
+      icon: Icons.mosque_outlined,
+      activeIcon: Icons.mosque,
+    ),
+    _NavItem(
+      label: 'Qibla',
+      icon: Icons.explore_outlined,
+      activeIcon: Icons.explore,
+    ),
+    _NavItem(
+      label: 'World Clock',
+      icon: Icons.public_outlined,
+      activeIcon: Icons.public,
+    ),
+  ];
+
+  @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  void _onPageChanged(int index) {
+    setState(() => _selectedIndex = index);
+    if (!_isTapAnimating) {
+      HapticFeedback.selectionClick();
+    }
+  }
+
+  Future<void> _onTabTapped(int index) async {
+    final currentPage = (_pageController.hasClients &&
+            _pageController.position.haveDimensions)
+        ? (_pageController.page ?? _selectedIndex.toDouble())
+        : _selectedIndex.toDouble();
+    if ((currentPage - index).abs() < 0.01) return;
+
+    HapticFeedback.selectionClick();
+    setState(() => _selectedIndex = index);
+    _isTapAnimating = true;
+    try {
+      await _pageController.animateToPage(
+        index,
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeOutCubic,
+      );
+    } finally {
+      if (mounted) {
+        _isTapAnimating = false;
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     // One shared weather gradient behind every tab
     return WeatherBackground(
       child: Scaffold(
         backgroundColor: Colors.transparent,
-        body: IndexedStack(
-          index: _selectedIndex,
+        body: PageView(
+          controller: _pageController,
+          allowImplicitScrolling: true,
+          onPageChanged: _onPageChanged,
           children: _screens,
         ),
         bottomNavigationBar: Container(
@@ -99,38 +175,90 @@ class _MainNavigationState extends State<MainNavigation> {
               top: BorderSide(color: AppTheme.cardBorder, width: 1),
             ),
           ),
-          child: BottomNavigationBar(
-            currentIndex: _selectedIndex,
-            onTap: (i) => setState(() => _selectedIndex = i),
-            backgroundColor: Colors.transparent,
-            selectedItemColor: AppTheme.textPrimary,
-            unselectedItemColor: AppTheme.textMuted,
-            selectedFontSize: 11,
-            unselectedFontSize: 11,
-            type: BottomNavigationBarType.fixed,
-            elevation: 0,
-            items: const [
-              BottomNavigationBarItem(
-                icon: Icon(Icons.wb_sunny_outlined),
-                activeIcon: Icon(Icons.wb_sunny),
-                label: 'Weather',
+          child: SafeArea(
+            top: false,
+            child: SizedBox(
+              height: 64,
+              child: ListenableBuilder(
+                listenable: _pageController,
+                builder: (context, _) {
+                  final double page = (_pageController.hasClients &&
+                          _pageController.position.haveDimensions)
+                      ? (_pageController.page ?? _selectedIndex.toDouble())
+                      : _selectedIndex.toDouble();
+
+                  return LayoutBuilder(
+                    builder: (context, constraints) {
+                      final double slotWidth =
+                          constraints.maxWidth / _navItems.length;
+
+                      return Stack(
+                        children: [
+                          Positioned(
+                            left: page * slotWidth + 8,
+                            width: slotWidth - 16,
+                            top: 6,
+                            bottom: 6,
+                            child: const DecoratedBox(
+                              decoration: BoxDecoration(
+                                color: AppTheme.pillActive,
+                                borderRadius: BorderRadius.all(
+                                  Radius.circular(16),
+                                ),
+                              ),
+                            ),
+                          ),
+                          Row(
+                            children: List.generate(_navItems.length, (i) {
+                              final item = _navItems[i];
+                              final double t =
+                                  (1.0 - (page - i).abs()).clamp(0.0, 1.0);
+                              final Color color = Color.lerp(
+                                AppTheme.textMuted,
+                                AppTheme.textPrimary,
+                                t,
+                              )!;
+
+                              return Expanded(
+                                child: InkWell(
+                                  onTap: () => _onTabTapped(i),
+                                  borderRadius: BorderRadius.circular(16),
+                                  splashColor: Colors.transparent,
+                                  highlightColor: Colors.transparent,
+                                  child: Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Icon(
+                                        t > 0.5 ? item.activeIcon : item.icon,
+                                        color: color,
+                                        size: 22,
+                                      ),
+                                      const SizedBox(height: 3),
+                                      Text(
+                                        item.label,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          color: color,
+                                          fontSize: 11,
+                                          fontWeight: t > 0.5
+                                              ? FontWeight.w600
+                                              : FontWeight.w400,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              );
+                            }),
+                          ),
+                        ],
+                      );
+                    },
+                  );
+                },
               ),
-              BottomNavigationBarItem(
-                icon: Icon(Icons.mosque_outlined),
-                activeIcon: Icon(Icons.mosque),
-                label: 'Prayer',
-              ),
-              BottomNavigationBarItem(
-                icon: Icon(Icons.explore_outlined),
-                activeIcon: Icon(Icons.explore),
-                label: 'Qibla',
-              ),
-              BottomNavigationBarItem(
-                icon: Icon(Icons.public_outlined),
-                activeIcon: Icon(Icons.public),
-                label: 'World Clock',
-              ),
-            ],
+            ),
           ),
         ),
       ),

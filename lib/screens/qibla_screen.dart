@@ -14,7 +14,8 @@ class QiblaScreen extends StatefulWidget {
   State<QiblaScreen> createState() => _QiblaScreenState();
 }
 
-class _QiblaScreenState extends State<QiblaScreen> {
+class _QiblaScreenState extends State<QiblaScreen>
+    with AutomaticKeepAliveClientMixin {
   String _cityName = 'Detecting location...';
   double _qiblaBearing = 0.0;
   double _distanceToKaaba = 0.0;
@@ -22,6 +23,9 @@ class _QiblaScreenState extends State<QiblaScreen> {
   bool _loading = true;
   String? _error;
   StreamSubscription<CompassEvent>? _compassSubscription;
+
+  @override
+  bool get wantKeepAlive => true;
 
   @override
   void initState() {
@@ -35,16 +39,20 @@ class _QiblaScreenState extends State<QiblaScreen> {
     super.dispose();
   }
 
-  Future<void> _initLocationAndCompass() async {
+  Future<void> _initLocationAndCompass({bool forceRefresh = false}) async {
     setState(() {
       _loading = true;
       _error = null;
     });
 
     try {
-      final pos = await LocationService.getCurrentPosition();
-      final details =
-          await LocationService.getLocationDetails(pos.latitude, pos.longitude);
+      final pos =
+          await LocationService.getCurrentPosition(forceRefresh: forceRefresh);
+      final details = await LocationService.getLocationDetails(
+        pos.latitude,
+        pos.longitude,
+        forceRefresh: forceRefresh,
+      );
 
       final bearing =
           QiblaService.calculateQiblaBearing(pos.latitude, pos.longitude);
@@ -83,6 +91,7 @@ class _QiblaScreenState extends State<QiblaScreen> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     return Scaffold(
       backgroundColor: AppTheme.bgPrimary,
       appBar: AppBar(
@@ -99,7 +108,7 @@ class _QiblaScreenState extends State<QiblaScreen> {
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh, color: AppTheme.textSecondary),
-            onPressed: _initLocationAndCompass,
+            onPressed: () => _initLocationAndCompass(forceRefresh: true),
           ),
         ],
       ),
@@ -128,7 +137,8 @@ class _QiblaScreenState extends State<QiblaScreen> {
                           ),
                           const SizedBox(height: 20),
                           ElevatedButton.icon(
-                            onPressed: _initLocationAndCompass,
+                            onPressed: () =>
+                                _initLocationAndCompass(forceRefresh: true),
                             icon: const Icon(Icons.refresh, size: 18),
                             label: const Text('Try Again'),
                             style: ElevatedButton.styleFrom(

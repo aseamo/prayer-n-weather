@@ -16,10 +16,14 @@ class WorldClockScreen extends StatefulWidget {
   State<WorldClockScreen> createState() => _WorldClockScreenState();
 }
 
-class _WorldClockScreenState extends State<WorldClockScreen> {
+class _WorldClockScreenState extends State<WorldClockScreen>
+    with AutomaticKeepAliveClientMixin {
   List<PinnedLocation> _pins = [];
   Timer? _timer;
   static final Map<String, tz.Location> _tzCache = {};
+
+  @override
+  bool get wantKeepAlive => true;
 
   // Common timezones to pick from
   final List<Map<String, String>> _commonTimezones = [
@@ -51,7 +55,7 @@ class _WorldClockScreenState extends State<WorldClockScreen> {
     super.initState();
     _loadPins();
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (mounted) setState(() {});
+      if (mounted && _pins.isNotEmpty) setState(() {});
     });
   }
 
@@ -197,8 +201,30 @@ class _WorldClockScreenState extends State<WorldClockScreen> {
     );
   }
 
+  Future<void> _removePin(PinnedLocation pin) async {
+    await PinnedLocationService.remove(pin.id);
+    if (!mounted) return;
+    setState(() => _pins.removeWhere((p) => p.id == pin.id));
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text('Removed ${pin.name}'),
+        duration: const Duration(seconds: 3),
+        action: SnackBarAction(
+          label: 'Undo',
+          onPressed: () async {
+            await PinnedLocationService.add(pin);
+            await _loadPins();
+          },
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     return Scaffold(
       backgroundColor: AppTheme.bgPrimary,
       appBar: AppBar(
@@ -241,34 +267,18 @@ class _WorldClockScreenState extends State<WorldClockScreen> {
                 final pin = _pins[i];
                 final time = _getTimeForTimezone(pin.timezone);
                 final date = _getDateForTimezone(pin.timezone);
-                return Dismissible(
-                  key: Key(pin.id),
-                  direction: DismissDirection.endToStart,
-                  background: Container(
-                    alignment: Alignment.centerRight,
-                    padding: const EdgeInsets.only(right: 20),
-                    decoration: BoxDecoration(
-                      color: Colors.red.shade900,
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: const Icon(Icons.delete_outline, color: Colors.white),
+                return Container(
+                  margin: const EdgeInsets.only(bottom: 10),
+                  padding: const EdgeInsets.fromLTRB(16, 14, 10, 14),
+                  decoration: BoxDecoration(
+                    color: AppTheme.bgSecondary,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: AppTheme.cardBorder),
                   ),
-                  onDismissed: (_) async {
-                    await PinnedLocationService.remove(pin.id);
-                    setState(() => _pins.removeAt(i));
-                  },
-                  child: Container(
-                    margin: const EdgeInsets.only(bottom: 10),
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: AppTheme.bgSecondary,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: AppTheme.cardBorder),
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Column(
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
@@ -289,17 +299,28 @@ class _WorldClockScreenState extends State<WorldClockScreen> {
                             ),
                           ],
                         ),
-                        Text(
-                          time,
-                          style: GoogleFonts.inter(
-                            color: AppTheme.accentBlue,
-                            fontSize: 20,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 1,
-                          ),
+                      ),
+                      Text(
+                        time,
+                        style: GoogleFonts.inter(
+                          color: AppTheme.accentBlue,
+                          fontSize: 20,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 1,
                         ),
-                      ],
-                    ),
+                      ),
+                      const SizedBox(width: 6),
+                      IconButton(
+                        tooltip: 'Remove ${pin.name}',
+                        visualDensity: VisualDensity.compact,
+                        icon: const Icon(
+                          Icons.close_rounded,
+                          size: 18,
+                          color: AppTheme.textMuted,
+                        ),
+                        onPressed: () => _removePin(pin),
+                      ),
+                    ],
                   ),
                 );
               },

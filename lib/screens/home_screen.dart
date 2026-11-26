@@ -23,11 +23,15 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _HomeScreenState extends State<HomeScreen>
+    with AutomaticKeepAliveClientMixin {
   WeatherModel? _weather;
   AirQualityModel? _airQuality;
   bool _loading = true;
   String? _error;
+
+  @override
+  bool get wantKeepAlive => true;
 
   @override
   void initState() {
@@ -41,13 +45,16 @@ class _HomeScreenState extends State<HomeScreen> {
       _error = null;
     });
     try {
-      final Position position = await LocationService.getCurrentPosition();
+      final Position position =
+          await LocationService.getCurrentPosition(forceRefresh: forceRefresh);
       final lat = position.latitude;
       final lon = position.longitude;
 
-
-      final locationDetails =
-          await LocationService.getLocationDetails(lat, lon);
+      final locationDetails = await LocationService.getLocationDetails(
+        lat,
+        lon,
+        forceRefresh: forceRefresh,
+      );
 
       final results = await Future.wait([
         WeatherService.getWeather(lat, lon, forceRefresh: forceRefresh),
@@ -97,6 +104,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     return Scaffold(
       backgroundColor: AppTheme.bgPrimary,
       body: SafeArea(

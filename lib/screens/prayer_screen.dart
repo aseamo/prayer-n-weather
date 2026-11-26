@@ -18,12 +18,16 @@ class PrayerScreen extends StatefulWidget {
   State<PrayerScreen> createState() => _PrayerScreenState();
 }
 
-class _PrayerScreenState extends State<PrayerScreen> {
+class _PrayerScreenState extends State<PrayerScreen>
+    with AutomaticKeepAliveClientMixin {
   PrayerTimesModel? _prayerTimes;
   String _cityName = 'Detecting location...';
   double? _locationAccuracy; // metres
   bool _loading = true;
   String? _error;
+
+  @override
+  bool get wantKeepAlive => true;
 
   @override
   void initState() {
@@ -38,12 +42,16 @@ class _PrayerScreenState extends State<PrayerScreen> {
     });
 
     try {
-      final Position position = await LocationService.getCurrentPosition();
+      final Position position =
+          await LocationService.getCurrentPosition(forceRefresh: forceRefresh);
       final lat = position.latitude;
       final lon = position.longitude;
 
-      final locationDetails =
-          await LocationService.getLocationDetails(lat, lon);
+      final locationDetails = await LocationService.getLocationDetails(
+        lat,
+        lon,
+        forceRefresh: forceRefresh,
+      );
 
       final prayerTimes = await PrayerService.getPrayerTimes(
         lat,
@@ -74,6 +82,7 @@ class _PrayerScreenState extends State<PrayerScreen> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     return Scaffold(
       backgroundColor: AppTheme.bgPrimary,
       appBar: AppBar(
