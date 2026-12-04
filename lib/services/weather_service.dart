@@ -7,7 +7,7 @@ import '../models/air_quality_model.dart';
 import '../config/secrets.dart';
 
 class WeatherService {
-  static const String _baseUrl = 'https://api.openweathermap.org/data/2.5';
+  static const String _host = 'api.openweathermap.org';
   static const String _apiKey = Secrets.openWeatherApiKey;
   static final http.Client _client = http.Client();
 
@@ -21,11 +21,30 @@ class WeatherService {
 
   static const Duration _cacheDuration = Duration(minutes: 10);
 
+  static void _validateCoordinates(double lat, double lon) {
+    if (!lat.isFinite || lat < -90 || lat > 90) {
+      throw ArgumentError.value(lat, 'lat', 'Latitude must be between -90 and 90');
+    }
+    if (!lon.isFinite || lon < -180 || lon > 180) {
+      throw ArgumentError.value(lon, 'lon', 'Longitude must be between -180 and 180');
+    }
+  }
+
+  static void _ensureApiKeyConfigured() {
+    final trimmed = _apiKey.trim();
+    if (trimmed.isEmpty || trimmed == 'YOUR_OPENWEATHER_API_KEY_HERE') {
+      throw StateError('Weather API key is not configured.');
+    }
+  }
+
   static Future<WeatherModel> getWeather(
     double lat,
     double lon, {
     bool forceRefresh = false,
   }) async {
+    _validateCoordinates(lat, lon);
+    _ensureApiKeyConfigured();
+
     final now = DateTime.now();
 
     final isSameLocation = _cachedLat != null &&
@@ -41,12 +60,14 @@ class WeatherService {
       return _cachedWeather!;
     }
 
-    final currentWeatherUrl = Uri.parse(
-      '$_baseUrl/weather?lat=$lat&lon=$lon&appid=$_apiKey&units=metric',
-    );
-    final forecastUrl = Uri.parse(
-      '$_baseUrl/forecast?lat=$lat&lon=$lon&appid=$_apiKey&units=metric',
-    );
+    final baseParams = {
+      'lat': lat.toString(),
+      'lon': lon.toString(),
+      'appid': _apiKey,
+      'units': 'metric',
+    };
+    final currentWeatherUrl = Uri.https(_host, '/data/2.5/weather', baseParams);
+    final forecastUrl = Uri.https(_host, '/data/2.5/forecast', baseParams);
 
     // Fetch both in parallel
     final responses = await Future.wait([
@@ -61,87 +82,108 @@ class WeatherService {
       throw Exception('Failed to fetch weather: ${weatherResp.statusCode}');
     }
 
-    final weatherJson = jsonDecode(weatherResp.body) as Map<String, dynamic>;
+    final decodedWeather = jsonDecode(weatherResp.body);
+    if (decodedWeather is! Map<String, dynamic>) {
+      throw const FormatException('Malformed weather response');
+    }
 
     List<HourlyForecast> hourly = [];
     List<DailyForecast> daily = [];
 
     if (forecastResp.statusCode == 200) {
-      final forecastJson = jsonDecode(forecastResp.body) as Map<String, dynamic>;
-      final list = (forecastJson['list'] as List?) ?? [];
+      final decodedForecast = jsonDecode(forecastResp.body);
+      final rawList = decodedForecast is Map<String, dynamic>
+          ? decodedForecast['list']
+          : null;
 
-      // 1. Hourly (next 8 slots: ~24 hours)
-      hourly = list.take(8).map((item) {
-        return HourlyForecast.fromJson(item as Map<String, dynamic>);
-      }).toList();
+      if (rawList is List) {
+        final validItems = rawList.whereType<Map<String, dynamic>>().toList();
 
-      // 2. Daily grouping
-      final Map<String, List<Map<String, dynamic>>> dayMap = {};
-      final DateFormat dayKeyFormat = DateFormat('yyyy-MM-dd');
-      final DateFormat dayNameFormat = DateFormat('EEE');
-
-      for (final raw in list) {
-        final item = raw as Map<String, dynamic>;
-        final dt = DateTime.fromMillisecondsSinceEpoch((item['dt'] as int) * 1000);
-        final key = dayKeyFormat.format(dt);
-        dayMap.putIfAbsent(key, () => []).add(item);
-      }
-
-      for (final entry in dayMap.entries) {
-        final items = entry.value;
-        if (items.isEmpty) continue;
-
-        double minTemp = double.infinity;
-        double maxTemp = -double.infinity;
-        String iconCode = '01d';
-        String condition = 'Clear';
-
-        for (final item in items) {
-          final tempMin = (item['main']?['temp_min'] as num?)?.toDouble() ?? 0.0;
-          final tempMax = (item['main']?['temp_max'] as num?)?.toDouble() ?? 0.0;
-          if (tempMin < minTemp) minTemp = tempMin;
-          if (tempMax > maxTemp) maxTemp = tempMax;
+        // 1. Hourly (next 8 slots: ~24 hours)
+        for (final item in validItems.take(8)) {
+          if (item['dt'] is int) {
+            hourly.add(HourlyForecast.fromJson(item));
+          }
         }
 
-        // Pick mid-day item for icon
-        final midItem = items[items.length ~/ 2];
-        final wList = midItem['weather'] as List?;
-        if (wList != null && wList.isNotEmpty) {
-          iconCode = wList[0]['icon'] ?? '01d';
-          condition = wList[0]['main'] ?? 'Clear';
+        // 2. Daily grouping
+        final Map<String, List<Map<String, dynamic>>> dayMap = {};
+        final DateFormat dayKeyFormat = DateFormat('yyyy-MM-dd');
+        final DateFormat dayNameFormat = DateFormat('EEE');
+
+        for (final item in validItems) {
+          final dtRaw = item['dt'];
+          if (dtRaw is! int) continue;
+          final dt = DateTime.fromMillisecondsSinceEpoch(dtRaw * 1000);
+          final key = dayKeyFormat.format(dt);
+          dayMap.putIfAbsent(key, () => []).add(item);
         }
 
-        final dt = DateTime.fromMillisecondsSinceEpoch((items.first['dt'] as int) * 1000);
-        daily.add(DailyForecast(
-          dayName: dayNameFormat.format(dt),
-          date: dt,
-          tempMin: minTemp,
-          tempMax: maxTemp,
-          iconCode: iconCode,
-          condition: condition,
-        ));
-      }
+        for (final entry in dayMap.entries) {
+          final items = entry.value;
+          if (items.isEmpty) continue;
 
-      // If less than 7 days, extend realistically based on average
-      if (daily.length < 7 && daily.isNotEmpty) {
-        final last = daily.last;
-        final countToAdd = 7 - daily.length;
-        for (int i = 1; i <= countToAdd; i++) {
-          final nextDate = last.date.add(Duration(days: i));
+          double minTemp = double.infinity;
+          double maxTemp = -double.infinity;
+          String iconCode = '01d';
+          String condition = 'Clear';
+
+          for (final item in items) {
+            final main = item['main'];
+            if (main is Map<String, dynamic>) {
+              final tempMin = (main['temp_min'] as num?)?.toDouble() ?? 0.0;
+              final tempMax = (main['temp_max'] as num?)?.toDouble() ?? 0.0;
+              if (tempMin < minTemp) minTemp = tempMin;
+              if (tempMax > maxTemp) maxTemp = tempMax;
+            }
+          }
+
+          if (!minTemp.isFinite) minTemp = 0.0;
+          if (!maxTemp.isFinite) maxTemp = 0.0;
+
+          // Pick mid-day item for icon
+          final midItem = items[items.length ~/ 2];
+          final wList = midItem['weather'];
+          if (wList is List && wList.isNotEmpty && wList[0] is Map<String, dynamic>) {
+            final first = wList[0] as Map<String, dynamic>;
+            iconCode = (first['icon'] as String?) ?? '01d';
+            condition = (first['main'] as String?) ?? 'Clear';
+          }
+
+          final dt = DateTime.fromMillisecondsSinceEpoch(
+            (items.first['dt'] as int) * 1000,
+          );
           daily.add(DailyForecast(
-            dayName: dayNameFormat.format(nextDate),
-            date: nextDate,
-            tempMin: last.tempMin,
-            tempMax: last.tempMax,
-            iconCode: last.iconCode,
-            condition: last.condition,
+            dayName: dayNameFormat.format(dt),
+            date: dt,
+            tempMin: minTemp,
+            tempMax: maxTemp,
+            iconCode: iconCode,
+            condition: condition,
           ));
+        }
+
+        // If less than 7 days, extend realistically based on average
+        if (daily.length < 7 && daily.isNotEmpty) {
+          final last = daily.last;
+          final countToAdd = 7 - daily.length;
+          for (int i = 1; i <= countToAdd; i++) {
+            final nextDate = last.date.add(Duration(days: i));
+            daily.add(DailyForecast(
+              dayName: dayNameFormat.format(nextDate),
+              date: nextDate,
+              tempMin: last.tempMin,
+              tempMax: last.tempMax,
+              iconCode: last.iconCode,
+              condition: last.condition,
+            ));
+          }
         }
       }
     }
 
     final model = WeatherModel.fromJson(
-      weatherJson,
+      decodedWeather,
       hourly: hourly,
       daily: daily,
     );
@@ -158,6 +200,9 @@ class WeatherService {
     double lon, {
     bool forceRefresh = false,
   }) async {
+    _validateCoordinates(lat, lon);
+    _ensureApiKeyConfigured();
+
     final now = DateTime.now();
 
     final isSameLocation = _cachedLat != null &&
@@ -173,22 +218,24 @@ class WeatherService {
       return _cachedAirQuality!;
     }
 
-    final url = Uri.parse(
-      '$_baseUrl/air_pollution?lat=$lat&lon=$lon&appid=$_apiKey',
-    );
+    final url = Uri.https(_host, '/data/2.5/air_pollution', {
+      'lat': lat.toString(),
+      'lon': lon.toString(),
+      'appid': _apiKey,
+    });
     final response =
         await _client.get(url).timeout(const Duration(seconds: 12));
 
     if (response.statusCode == 200) {
-      final model = AirQualityModel.fromJson(jsonDecode(response.body));
+      final decoded = jsonDecode(response.body);
+      if (decoded is! Map<String, dynamic>) {
+        throw const FormatException('Malformed air quality response');
+      }
+      final model = AirQualityModel.fromJson(decoded);
       _cachedAirQuality = model;
       _lastAirQualityFetch = now;
       return model;
     }
     throw Exception('Failed to fetch air quality: ${response.statusCode}');
-  }
-
-  static String getWeatherIconUrl(String iconCode) {
-    return 'https://openweathermap.org/img/wn/$iconCode@2x.png';
   }
 }

@@ -12,6 +12,13 @@ build/
 .idea/
 .DS_Store
 
-# API Keys - NEVER commit this
+# API Keys & Signing Secrets - NEVER commit these
 .env
+.env.*
+!.env.example
 lib/config/secrets.dart
+*.jks
+*.keystore
+*.p12
+*.pem
+android/key.properties

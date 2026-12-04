@@ -23,17 +23,27 @@ class AirQualityModel {
   });
 
   factory AirQualityModel.fromJson(Map<String, dynamic> json) {
-    final components = json['list'][0]['components'];
+    final list = json['list'];
+    if (list is! List || list.isEmpty || list[0] is! Map<String, dynamic>) {
+      throw const FormatException('Malformed air quality response');
+    }
+    final first = list[0] as Map<String, dynamic>;
+    final main = first['main'];
+    final components = first['components'];
+    if (main is! Map<String, dynamic> || components is! Map<String, dynamic>) {
+      throw const FormatException('Malformed air quality response');
+    }
+
     return AirQualityModel(
-      aqi: json['list'][0]['main']['aqi'] as int,
-      co: (components['co'] as num).toDouble(),
-      no: (components['no'] as num).toDouble(),
-      no2: (components['no2'] as num).toDouble(),
-      o3: (components['o3'] as num).toDouble(),
-      so2: (components['so2'] as num).toDouble(),
-      pm2_5: (components['pm2_5'] as num).toDouble(),
-      pm10: (components['pm10'] as num).toDouble(),
-      nh3: (components['nh3'] as num).toDouble(),
+      aqi: (main['aqi'] as num?)?.toInt() ?? 0,
+      co: (components['co'] as num?)?.toDouble() ?? 0.0,
+      no: (components['no'] as num?)?.toDouble() ?? 0.0,
+      no2: (components['no2'] as num?)?.toDouble() ?? 0.0,
+      o3: (components['o3'] as num?)?.toDouble() ?? 0.0,
+      so2: (components['so2'] as num?)?.toDouble() ?? 0.0,
+      pm2_5: (components['pm2_5'] as num?)?.toDouble() ?? 0.0,
+      pm10: (components['pm10'] as num?)?.toDouble() ?? 0.0,
+      nh3: (components['nh3'] as num?)?.toDouble() ?? 0.0,
     );
   }
 

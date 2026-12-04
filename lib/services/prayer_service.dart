@@ -5,7 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/prayer_model.dart';
 
 class PrayerService {
-  static const String _baseUrl = 'https://api.aladhan.com/v1';
+  static const String _host = 'api.aladhan.com';
   static const String _prefMethodKey = 'prayer_calculation_method';
   static const String _prefSchoolKey = 'prayer_juristic_school';
 
@@ -94,6 +94,13 @@ class PrayerService {
     int? customSchool,
     bool forceRefresh = false,
   }) async {
+    if (!lat.isFinite || lat < -90 || lat > 90) {
+      throw ArgumentError.value(lat, 'lat', 'Latitude must be between -90 and 90');
+    }
+    if (!lon.isFinite || lon < -180 || lon > 180) {
+      throw ArgumentError.value(lon, 'lon', 'Longitude must be between -180 and 180');
+    }
+
     final now = DateTime.now();
     final date =
         '${now.day.toString().padLeft(2, '0')}-${now.month.toString().padLeft(2, '0')}-${now.year}';
@@ -129,26 +136,41 @@ class PrayerService {
       // In 2019/2020, JAKIM officially updated the Subuh (Fajr) parameter to 18° (formerly 20°).
       // At 18° + official Malaysian ihtiyat (+2 min Fajr, +3 min Dhuhr, +1 min Asr, +2 min Maghrib, +1 min Isha),
       // this matches official JAKIM e-Solat timings to the minute.
-      url = Uri.parse(
-        '$_baseUrl/timings/$date?latitude=$lat&longitude=$lon&method=99&methodSettings=18,null,18&tune=0,2,0,3,1,0,2,1,0&school=$school',
-      );
+      url = Uri.https(_host, '/v1/timings/$date', {
+        'latitude': lat.toString(),
+        'longitude': lon.toString(),
+        'method': '99',
+        'methodSettings': '18,null,18',
+        'tune': '0,2,0,3,1,0,2,1,0',
+        'school': school.toString(),
+      });
       customDisplayName = 'Jabatan Kemajuan Islam Malaysia (JAKIM)';
     } else if (method == 11) {
-      url = Uri.parse(
-        '$_baseUrl/timings/$date?latitude=$lat&longitude=$lon&method=11&school=$school',
-      );
+      url = Uri.https(_host, '/v1/timings/$date', {
+        'latitude': lat.toString(),
+        'longitude': lon.toString(),
+        'method': '11',
+        'school': school.toString(),
+      });
       customDisplayName = 'Majlis Ugama Islam Singapura (MUIS)';
     } else {
-      url = Uri.parse(
-        '$_baseUrl/timings/$date?latitude=$lat&longitude=$lon&method=$method&school=$school',
-      );
+      url = Uri.https(_host, '/v1/timings/$date', {
+        'latitude': lat.toString(),
+        'longitude': lon.toString(),
+        'method': method.toString(),
+        'school': school.toString(),
+      });
     }
 
     final response =
         await _client.get(url).timeout(const Duration(seconds: 12));
     if (response.statusCode == 200) {
+      final decoded = jsonDecode(response.body);
+      if (decoded is! Map<String, dynamic>) {
+        throw const FormatException('Malformed prayer times response');
+      }
       final model = PrayerTimesModel.fromJson(
-        jsonDecode(response.body),
+        decoded,
         customMethodName: customDisplayName,
       );
       _memoryCache[cacheKey] = model;

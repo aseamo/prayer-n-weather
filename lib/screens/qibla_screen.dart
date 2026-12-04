@@ -82,8 +82,20 @@ class _QiblaScreenState extends State<QiblaScreen>
         }
       });
     } catch (e) {
+      if (!mounted) return;
+      final errStr = e.toString().toLowerCase();
+      String userMessage =
+          'Unable to determine Qibla direction. Please check GPS and try again.';
+      if (errStr.contains('disabled')) {
+        userMessage = 'Location services are disabled. Please enable GPS.';
+      } else if (errStr.contains('permission') || errStr.contains('denied')) {
+        userMessage =
+            'Location permission is required to determine Qibla direction.';
+      } else if (errStr.contains('timeout')) {
+        userMessage = 'Location request timed out. Please tap Try Again.';
+      }
       setState(() {
-        _error = e.toString().replaceAll('Exception: ', '');
+        _error = userMessage;
         _loading = false;
       });
     }

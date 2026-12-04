@@ -1,4 +1,5 @@
 // lib/main.dart
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:timezone/data/latest.dart' as tz;
@@ -37,7 +38,9 @@ void main() async {
                   color: AppTheme.accentGold, size: 48),
               const SizedBox(height: 12),
               Text(
-                'Render Error:\n${details.exceptionAsString()}',
+                kDebugMode
+                    ? 'Render Error:\n${details.exceptionAsString()}'
+                    : 'Something went wrong while rendering this screen. Please restart or refresh.',
                 textAlign: TextAlign.center,
                 style: const TextStyle(color: Colors.white, fontSize: 13),
               ),

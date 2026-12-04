@@ -48,11 +48,42 @@ class PrayerTimesModel {
     Map<String, dynamic> json, {
     String? customMethodName,
   }) {
-    final timings = json['data']['timings'];
-    final dateInfo = json['data']['date'];
-    final meta = json['data']['meta'];
-    final String rawMethodName =
-        customMethodName ?? (meta?['method']?['name'] ?? 'Custom');
+    final data = json['data'];
+    if (data is! Map<String, dynamic>) {
+      throw const FormatException('Malformed prayer times response');
+    }
+    final timings = data['timings'];
+    final dateInfo = data['date'];
+    final meta = data['meta'];
+    if (timings is! Map<String, dynamic> || dateInfo is! Map<String, dynamic>) {
+      throw const FormatException('Malformed prayer times response');
+    }
+
+    final hijri = dateInfo['hijri'];
+    final hijriMonth = hijri is Map<String, dynamic> ? hijri['month'] : null;
+    if (hijri is! Map<String, dynamic> || hijriMonth is! Map<String, dynamic>) {
+      throw const FormatException('Malformed prayer times response');
+    }
+
+    final fajr = timings['Fajr'];
+    final sunrise = timings['Sunrise'];
+    final dhuhr = timings['Dhuhr'];
+    final asr = timings['Asr'];
+    final maghrib = timings['Maghrib'];
+    final isha = timings['Isha'];
+    if (fajr is! String ||
+        sunrise is! String ||
+        dhuhr is! String ||
+        asr is! String ||
+        maghrib is! String ||
+        isha is! String) {
+      throw const FormatException('Malformed prayer times response');
+    }
+
+    final methodObj = meta is Map<String, dynamic> ? meta['method'] : null;
+    final String rawMethodName = customMethodName ??
+        ((methodObj is Map<String, dynamic> ? methodObj['name'] as String? : null) ??
+            'Custom');
 
     // Normalise method display name
     String cleanMethodName = rawMethodName;
@@ -65,16 +96,16 @@ class PrayerTimesModel {
     }
 
     return PrayerTimesModel(
-      imsak: _cleanTime(timings['Imsak'] ?? '05:30'),
-      fajr: _cleanTime(timings['Fajr']),
-      sunrise: _cleanTime(timings['Sunrise']),
-      dhuhr: _cleanTime(timings['Dhuhr']),
-      asr: _cleanTime(timings['Asr']),
-      maghrib: _cleanTime(timings['Maghrib']),
-      isha: _cleanTime(timings['Isha']),
-      date: dateInfo['readable'] ?? '',
+      imsak: _cleanTime((timings['Imsak'] as String?) ?? '05:30'),
+      fajr: _cleanTime(fajr),
+      sunrise: _cleanTime(sunrise),
+      dhuhr: _cleanTime(dhuhr),
+      asr: _cleanTime(asr),
+      maghrib: _cleanTime(maghrib),
+      isha: _cleanTime(isha),
+      date: (dateInfo['readable'] as String?) ?? '',
       hijriDate:
-          '${dateInfo['hijri']['day']} ${dateInfo['hijri']['month']['en']} ${dateInfo['hijri']['year']} AH',
+          '${hijri['day'] ?? ''} ${hijriMonth['en'] ?? ''} ${hijri['year'] ?? ''} AH',
       methodName: cleanMethodName,
     );
   }

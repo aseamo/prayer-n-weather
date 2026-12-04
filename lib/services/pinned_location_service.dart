@@ -9,9 +9,18 @@ class PinnedLocationService {
   static Future<List<PinnedLocation>> getAll() async {
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getStringList(_key) ?? [];
-    return raw
-        .map((e) => PinnedLocation.fromJson(jsonDecode(e)))
-        .toList();
+    final results = <PinnedLocation>[];
+    for (final entry in raw) {
+      try {
+        final decoded = jsonDecode(entry);
+        if (decoded is Map<String, dynamic>) {
+          results.add(PinnedLocation.fromJson(decoded));
+        }
+      } catch (_) {
+        // Skip corrupted local entries safely
+      }
+    }
+    return results;
   }
 
   static Future<void> add(PinnedLocation location) async {

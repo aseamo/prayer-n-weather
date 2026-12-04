@@ -22,11 +22,24 @@ class PinnedLocation {
         'lon': lon,
       };
 
-  factory PinnedLocation.fromJson(Map<String, dynamic> json) => PinnedLocation(
-        id: json['id'],
-        name: json['name'],
-        timezone: json['timezone'],
-        lat: json['lat'],
-        lon: json['lon'],
-      );
+  factory PinnedLocation.fromJson(Map<String, dynamic> json) {
+    final id = json['id'];
+    final name = json['name'];
+    final timezone = json['timezone'];
+    if (id is! String ||
+        id.isEmpty ||
+        name is! String ||
+        name.isEmpty ||
+        timezone is! String ||
+        timezone.isEmpty) {
+      throw const FormatException('Malformed pinned location');
+    }
+    return PinnedLocation(
+      id: id,
+      name: name,
+      timezone: timezone,
+      lat: (json['lat'] as num?)?.toDouble() ?? 0.0,
+      lon: (json['lon'] as num?)?.toDouble() ?? 0.0,
+    );
+  }
 }

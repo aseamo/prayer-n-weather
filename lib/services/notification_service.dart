@@ -93,7 +93,9 @@ class NotificationService {
       final loc = tz.timeZoneDatabase.locations[name];
       if (loc != null && loc.currentTimeZone.offset == offsetMs) {
         tz.setLocalLocation(loc);
-        debugPrint('Configured tz.local to preferred: ${loc.name}');
+        if (kDebugMode) {
+          debugPrint('Configured tz.local to preferred: ${loc.name}');
+        }
         return;
       }
     }
@@ -102,7 +104,9 @@ class NotificationService {
     for (final loc in tz.timeZoneDatabase.locations.values) {
       if (loc.currentTimeZone.offset == offsetMs) {
         tz.setLocalLocation(loc);
-        debugPrint('Configured tz.local to matching: ${loc.name}');
+        if (kDebugMode) {
+          debugPrint('Configured tz.local to matching: ${loc.name}');
+        }
         return;
       }
     }
@@ -128,7 +132,9 @@ class NotificationService {
         _isPlayingAdzan = true;
       }
     } catch (e) {
-      debugPrint('Adzan audio play error: $e');
+      if (kDebugMode) {
+        debugPrint('Adzan audio play error: $e');
+      }
     }
   }
 
@@ -263,10 +269,14 @@ class NotificationService {
           matchDateTimeComponents: DateTimeComponents.time,
           payload: 'stop_adzan',
         );
-        debugPrint(
-            'Scheduled $displayName exact alarm at: $scheduledDate ($timeStr)');
+        if (kDebugMode) {
+          debugPrint(
+              'Scheduled $displayName exact alarm at: $scheduledDate ($timeStr)');
+        }
       } catch (e) {
-        debugPrint('Exact alarm failed for $displayName, trying fallback: $e');
+        if (kDebugMode) {
+          debugPrint('Exact alarm failed for $displayName, trying fallback: $e');
+        }
         try {
           await _notificationsPlugin.zonedSchedule(
             id,
@@ -281,7 +291,9 @@ class NotificationService {
             payload: 'stop_adzan',
           );
         } catch (err) {
-          debugPrint('Notification scheduling error: $err');
+          if (kDebugMode) {
+            debugPrint('Notification scheduling error: $err');
+          }
         }
       }
     }
